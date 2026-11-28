@@ -57,6 +57,11 @@ namespace AlienFarms.Menu
         [SerializeField, Tooltip("Title button focused when returning from the online panel (BTN_Play).")]
         private GameObject _playOnlineButton;
 
+        [SerializeField, Tooltip("Title BTN_Profile, focused after closing a profile opened from the title.")]
+        private GameObject _profileButton;
+
+        private bool _openedTitleProfile;
+
         // Index = (int)PlayerId - 1. Handlers are created once (Awake) so they can be unsubscribed.
         private readonly PlayerMenuInput[] _players = new PlayerMenuInput[MaxPlayers];
         private readonly Action<int>[] _horizontalHandlers = new Action<int>[MaxPlayers];
@@ -252,7 +257,22 @@ namespace AlienFarms.Menu
         }
 
         /// <summary>Opens the online panel from the title or a sub-menu for the title owner.</summary>
-        public void PlayOnline()
+        public void PlayOnline() => EnterOnline(false);
+
+        public bool CanOpenFromTitle => isActiveAndEnabled && _phase == MenuPhase.Title && !_isLeaving
+            && _online != null && GetTitleOwner() != PlayerId.None && (_intro == null || _intro.IsMenuInteractable)
+            && _onlineSession != null
+            && (_onlineSession.Status == OnlineSessionStatus.Ready || _onlineSession.Status == OnlineSessionStatus.SignedOut);
+
+        public void OpenOnlineProfile()
+        {
+            if (CanOpenFromTitle)
+            {
+                EnterOnline(true);
+            }
+        }
+
+        private void EnterOnline(bool openProfile)
         {
             if (_phase == MenuPhase.Title && _intro != null && !_intro.IsMenuInteractable)
             {
@@ -278,7 +298,13 @@ namespace AlienFarms.Menu
                 _lobby.SetJoiningEnabled(false);
             }
 
+            _openedTitleProfile = openProfile;
             _online.Enter(_players[(int)owner - 1]);
+            if (openProfile)
+            {
+                _online.EnterProfile(true);
+            }
+
             // Called from a button onClick: input routing goes to the next frame.
             RequestApplyAll();
         }
@@ -574,6 +600,7 @@ namespace AlienFarms.Menu
                 return;
             }
 
+            GameObject returnSelection = _openedTitleProfile && _profileButton != null ? _profileButton : _playOnlineButton;
             ExitOnline();
             _phase = MenuPhase.Title;
             if (_title != null)
@@ -582,7 +609,7 @@ namespace AlienFarms.Menu
             }
 
             RefreshTitleIntro();
-            _titleReturnSelection = _playOnlineButton;
+            _titleReturnSelection = returnSelection;
             // May come from a button onClick: input routing goes to the next frame.
             RequestApplyAll();
         }
@@ -590,6 +617,7 @@ namespace AlienFarms.Menu
         /// <summary>Closes the online panel and lets players join again.</summary>
         private void ExitOnline()
         {
+            _openedTitleProfile = false;
             _onlineOwner = PlayerId.None;
             if (_online != null)
             {

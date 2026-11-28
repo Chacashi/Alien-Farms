@@ -754,6 +754,142 @@ MonoBehaviour:
     m_Localized: "Continue in your browser\u2026"
     m_Metadata:
       m_Items: []
+  - m_Id: 9958228612599808
+    m_Localized: Your profile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154240
+    m_Localized: Welcome to Alien Farms!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154241
+    m_Localized: Choose how other players will see you.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154242
+    m_Localized: Nickname
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154243
+    m_Localized: Profile picture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154244
+    m_Localized: Description
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154245
+    m_Localized: Status
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154246
+    m_Localized: Birthday
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154247
+    m_Localized: No date
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154248
+    m_Localized: Save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154249
+    m_Localized: Confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154250
+    m_Localized: Skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154251
+    m_Localized: Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154252
+    m_Localized: Retry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154253
+    m_Localized: Edit profile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154254
+    m_Localized: Profile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154255
+    m_Localized: "Loading profile\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154256
+    m_Localized: "Saving\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154257
+    m_Localized: Profile offline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154258
+    m_Localized: Complete your profile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154259
+    m_Localized: Profile saved.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154260
+    m_Localized: Your nickname needs at least {0} characters.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154261
+    m_Localized: That nickname is not valid.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154262
+    m_Localized: That date does not exist.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154263
+    m_Localized: The date cannot be in the future.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154264
+    m_Localized: Pick a picture from the list.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154265
+    m_Localized: 'Offline: your profile could not be saved.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154266
+    m_Localized: Too many requests. Try again in a moment.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154267
+    m_Localized: Cloud profile is unavailable.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154268
+    m_Localized: Sign in to edit your profile.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154269
+    m_Localized: Your profile comes from a newer version of the game.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154270
+    m_Localized: Wait for the save to finish.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154271
+    m_Localized: Profile is not available.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154272
+    m_Localized: Could not save the profile.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -94,7 +94,7 @@ namespace AlienFarms.Core
             for (int i = 0; i < name.Length; i++)
             {
                 char c = name[i];
-                if (IsAllowed(c))
+                if (IsAllowedChar(c))
                 {
                     builder.Append(c);
                 }
@@ -119,7 +119,7 @@ namespace AlienFarms.Core
 
             for (int i = 0; i < name.Length; i++)
             {
-                if (!IsAllowed(name[i]))
+                if (!IsAllowedChar(name[i]))
                 {
                     return false;
                 }
@@ -201,7 +201,7 @@ namespace AlienFarms.Core
             return CodePointChars(name, i, end) == 2 ? 4 : 3;
         }
 
-        private static bool IsAllowed(char c)
+        public static bool IsAllowedChar(char c)
         {
             return c != '<'
                 && c != '>'

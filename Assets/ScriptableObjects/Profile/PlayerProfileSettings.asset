@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30faee845dd74a15b8af2429cf283efc, type: 3}
+  m_Name: PlayerProfileSettings
+  m_EditorClassIdentifier: AlienFarms.Runtime::AlienFarms.Data.PlayerProfileSettings
+  _minNickname: 3
+  _descriptionMax: 120
+  _statusMax: 40
+  _minBirthYear: 1900
+  _nicknamePrefix: Alien
+  _loadAttempts: 3
+  _retryDelaySeconds: 4
+  _mirrorNameToUgs: 1
+  _logProfile: 0
+  _simulateProfileFailure: 0

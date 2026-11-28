@@ -12,9 +12,11 @@ namespace AlienFarms.Menu
     {
         /// <summary>
         /// Screen for the current state. Pending operations (and the match loading) are Busy, a session is the Room, and
-        /// otherwise the Hub, or the Join screen when the player opened it.
+        /// a required or requested profile takes precedence over Hub and Join while Ready.
         /// </summary>
-        public static OnlineScreen Resolve(OnlineSessionStatus status, OnlineLobbyPhase lobbyPhase, bool wantsJoin)
+        public static OnlineScreen Resolve(OnlineSessionStatus status, OnlineLobbyPhase lobbyPhase, bool wantsJoin,
+            ProfileScreenMode requested = ProfileScreenMode.None, bool needsFirstRun = false,
+            ProfileLoadState profileLoad = ProfileLoadState.Unavailable)
         {
             switch (status)
             {
@@ -25,18 +27,25 @@ namespace AlienFarms.Menu
                     return OnlineScreen.Busy;
                 case OnlineSessionStatus.InSession:
                     return lobbyPhase == OnlineLobbyPhase.Starting ? OnlineScreen.Busy : OnlineScreen.Room;
+                case OnlineSessionStatus.Ready when profileLoad == ProfileLoadState.Loading:
+                    return OnlineScreen.Busy;
+                case OnlineSessionStatus.Ready when needsFirstRun || requested == ProfileScreenMode.Edit:
+                    return OnlineScreen.Profile;
                 default:
                     return wantsJoin ? OnlineScreen.Join : OnlineScreen.Hub;
             }
         }
 
         /// <summary>Busy label key for the state (null when the state is not busy).</summary>
-        public static string BusyKey(OnlineSessionStatus status, OnlineLobbyPhase lobbyPhase)
+        public static string BusyKey(OnlineSessionStatus status, OnlineLobbyPhase lobbyPhase,
+            ProfileLoadState profileLoad = ProfileLoadState.Unavailable)
         {
             switch (status)
             {
                 case OnlineSessionStatus.SigningIn:
                     return LocalizationKeys.OnlineBusySigningIn;
+                case OnlineSessionStatus.Ready when profileLoad == ProfileLoadState.Loading:
+                    return LocalizationKeys.ProfileStateLoading;
                 case OnlineSessionStatus.Creating:
                     return LocalizationKeys.OnlineBusyCreating;
                 case OnlineSessionStatus.Joining:

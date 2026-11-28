@@ -165,6 +165,17 @@ namespace AlienFarms.Networking.Session
             }
         }
 
+        public Task<string> UpdatePlayerNameAsync(string name)
+        {
+            IAuthenticationService auth = Authentication;
+            if (auth == null || !auth.IsSignedIn)
+            {
+                throw new InvalidOperationException("Updating a UGS name requires signing in.");
+            }
+
+            return auth.UpdatePlayerNameAsync(name);
+        }
+
         public Task RefreshPlayerNameAsync() => IsSignedIn
             ? FetchPlayerNameAsync(Authentication, force: true)
             : Task.CompletedTask;

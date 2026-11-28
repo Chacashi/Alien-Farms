@@ -395,6 +395,7 @@ namespace AlienFarms.Networking.Session
             _startCancellation = cancellation;
             string displayName = ResolveDisplayName();
             _connection.SetDisplayName(displayName);
+            _connection.SetAvatarId(_channel.AvatarId);
             _manager.NetworkConfig.ConnectionData = BuildPayload(displayName).ToBytes();
 
             // The root survives a Leave in the lobby: a previous host run's "leaving" state must not refuse this one
@@ -963,11 +964,20 @@ namespace AlienFarms.Networking.Session
                         player.Id,
                         ReadDisplayName(player),
                         isHost,
-                        string.Equals(player.Id, localId, StringComparison.Ordinal));
+                        string.Equals(player.Id, localId, StringComparison.Ordinal),
+                        ReadAvatarId(player));
                 }
             }
 
             _channel.SetParticipants(_participantBuffer, count);
+        }
+
+        private static string ReadAvatarId(IReadOnlyPlayer player)
+        {
+            return player.Properties != null
+                && player.Properties.TryGetValue(RelaySessionConnection.AvatarIdProperty, out PlayerProperty property)
+                ? AvatarIdRules.Normalize(property?.Value)
+                : string.Empty;
         }
 
         private static string ReadDisplayName(IReadOnlyPlayer player)
@@ -1000,6 +1010,15 @@ namespace AlienFarms.Networking.Session
 
             PublishLocalPlayerName();
             _channel.TrySetStatus(OnlineSessionStatus.Ready);
+        }
+
+        public void RepublishLocalPlayerName()
+        {
+            if (isActiveAndEnabled && _channel != null && _bootstrapper != null && _bootstrapper.IsSignedIn
+                && !IsChangingAccount && _channel.LocalPlayerId == _bootstrapper.PlayerId)
+            {
+                PublishLocalPlayerName();
+            }
         }
 
         private void PublishLocalPlayerName() =>

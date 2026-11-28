@@ -31,6 +31,8 @@ namespace AlienFarms.UI
         [SerializeField, Tooltip("Name of the player holding the seat.")]
         private TMP_Text _name;
 
+        [SerializeField] private UnityEngine.UI.Image _avatar;
+
         [SerializeField, Tooltip("Badge shown when the seat belongs to the host.")]
         private GameObject _hostBadge;
 
@@ -63,7 +65,7 @@ namespace AlienFarms.UI
         /// Shows <paramref name="seat"/> (ignored when not <paramref name="occupied"/>); <paramref name="character"/>
         /// (picked or hovered, may be null) tints the frame.
         /// </summary>
-        public void Render(in OnlineLobbySeat seat, bool occupied, CharacterDefinition character)
+        public void Render(in OnlineLobbySeat seat, bool occupied, CharacterDefinition character, Sprite avatar)
         {
             PlayerSlotState state = !occupied
                 ? PlayerSlotState.Empty
@@ -82,6 +84,12 @@ namespace AlienFarms.UI
             }
 
             SetName(usesLabel ? _labelBinding?.Value : occupied ? seat.DisplayName : null);
+            if (_avatar != null)
+            {
+                _avatar.sprite = occupied ? avatar : null;
+                _avatar.enabled = occupied && avatar != null;
+            }
+
             SetActive(_hostBadge, occupied && seat.IsHost);
             SetActive(_youBadge, occupied && seat.IsLocal);
         }
@@ -132,9 +140,9 @@ namespace AlienFarms.UI
                 Debug.LogWarning($"[{nameof(OnlineSeatView)}] Player is None on '{name}'.", this);
             }
 
-            if (_status == null || _name == null || _hostBadge == null || _youBadge == null)
+            if (_status == null || _name == null || _avatar == null || _hostBadge == null || _youBadge == null)
             {
-                Debug.LogWarning($"[{nameof(OnlineSeatView)}] Missing status, name or badges on '{name}'.", this);
+                Debug.LogWarning($"[{nameof(OnlineSeatView)}] Missing status, name, avatar or badges on '{name}'.", this);
             }
             else if (_status.Player != _player)
             {

@@ -223,6 +223,41 @@ namespace AlienFarms.UI
         public const string OnlineErrorCannotStart = OnlineSessionErrorKeys.CannotStart;
         public const string OnlineErrorStartFailed = OnlineSessionErrorKeys.StartFailed;
 
+        public const string ProfileTitleEdit = "profile.title.edit";
+        public const string ProfileTitleFirstRun = "profile.title.first_run";
+        public const string ProfileSubtitleFirstRun = "profile.subtitle.first_run";
+        public const string ProfileLabelNickname = "profile.label.nickname";
+        public const string ProfileLabelAvatar = "profile.label.avatar";
+        public const string ProfileLabelDescription = "profile.label.description";
+        public const string ProfileLabelStatus = "profile.label.status";
+        public const string ProfileLabelBirthday = "profile.label.birthday";
+        public const string ProfileLabelNoBirthday = "profile.label.no_birthday";
+        public const string ProfileButtonSave = "profile.button.save";
+        public const string ProfileButtonConfirm = "profile.button.confirm";
+        public const string ProfileButtonSkip = "profile.button.skip";
+        public const string ProfileButtonBack = "profile.button.back";
+        public const string ProfileButtonRetry = "profile.button.retry";
+        public const string ProfileButtonEdit = "profile.button.edit";
+        public const string ProfileButtonOpen = "profile.button.open";
+        public const string ProfileStateLoading = "profile.state.loading";
+        public const string ProfileStateSaving = "profile.state.saving";
+        public const string ProfileStateOffline = "profile.state.offline";
+        public const string ProfileStateComplete = "profile.state.complete";
+        public const string ProfileInfoSaved = ProfileErrorKeys.Saved;
+        public const string ProfileErrorNicknameShort = ProfileErrorKeys.NicknameShort;
+        public const string ProfileErrorNicknameInvalid = ProfileErrorKeys.NicknameInvalid;
+        public const string ProfileErrorBirthdayInvalid = ProfileErrorKeys.BirthdayInvalid;
+        public const string ProfileErrorBirthdayFuture = ProfileErrorKeys.BirthdayFuture;
+        public const string ProfileErrorAvatarUnknown = ProfileErrorKeys.AvatarUnknown;
+        public const string ProfileErrorOffline = ProfileErrorKeys.Offline;
+        public const string ProfileErrorRateLimited = ProfileErrorKeys.RateLimited;
+        public const string ProfileErrorUnavailable = ProfileErrorKeys.Unavailable;
+        public const string ProfileErrorSignedOut = ProfileErrorKeys.SignedOut;
+        public const string ProfileErrorNewerSchema = ProfileErrorKeys.NewerSchema;
+        public const string ProfileErrorBusy = ProfileErrorKeys.Busy;
+        public const string ProfileErrorNotConfigured = ProfileErrorKeys.NotConfigured;
+        public const string ProfileErrorUnknown = ProfileErrorKeys.Unknown;
+
         // HowToPlay table.
         public const string HowToGoal = "howto.goal";
         public const string HowToTips = "howto.tips";

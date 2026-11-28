@@ -12,6 +12,47 @@ namespace AlienFarms.Tests
         private const OnlineLobbyPhase Open = OnlineLobbyPhase.Open;
         private const OnlineLobbyPhase Starting = OnlineLobbyPhase.Starting;
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Resolve_LoadingProfileBlocksHubAndJoin(bool wantsJoin)
+        {
+            Assert.That(OnlineMenuRules.Resolve(OnlineSessionStatus.Ready, Unavailable, wantsJoin,
+                profileLoad: ProfileLoadState.Loading), Is.EqualTo(OnlineScreen.Busy));
+            Assert.That(OnlineMenuRules.BusyKey(OnlineSessionStatus.Ready, Unavailable, ProfileLoadState.Loading),
+                Is.EqualTo(LocalizationKeys.ProfileStateLoading));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Resolve_FirstRunTakesPrecedenceOverHubAndJoin(bool wantsJoin)
+        {
+            Assert.That(OnlineMenuRules.Resolve(OnlineSessionStatus.Ready, Unavailable, wantsJoin,
+                ProfileScreenMode.None, needsFirstRun: true), Is.EqualTo(OnlineScreen.Profile));
+        }
+
+        [TestCase(OnlineSessionStatus.SignedOut, Unavailable, OnlineScreen.Hub)]
+        [TestCase(OnlineSessionStatus.Ready, Unavailable, OnlineScreen.Profile)]
+        [TestCase(OnlineSessionStatus.SigningIn, Unavailable, OnlineScreen.Busy)]
+        [TestCase(OnlineSessionStatus.Creating, Unavailable, OnlineScreen.Busy)]
+        [TestCase(OnlineSessionStatus.Joining, Unavailable, OnlineScreen.Busy)]
+        [TestCase(OnlineSessionStatus.Leaving, Unavailable, OnlineScreen.Busy)]
+        [TestCase(OnlineSessionStatus.InSession, Open, OnlineScreen.Room)]
+        [TestCase(OnlineSessionStatus.InSession, Starting, OnlineScreen.Busy)]
+        public void Resolve_EditIsOnlyAvailableWhenReady(OnlineSessionStatus status, OnlineLobbyPhase phase, OnlineScreen expected)
+        {
+            Assert.That(OnlineMenuRules.Resolve(status, phase, false, ProfileScreenMode.Edit), Is.EqualTo(expected));
+        }
+
+        [TestCase(OnlineSessionStatus.SigningIn, Unavailable, OnlineScreen.Busy)]
+        [TestCase(OnlineSessionStatus.Joining, Unavailable, OnlineScreen.Busy)]
+        [TestCase(OnlineSessionStatus.InSession, Open, OnlineScreen.Room)]
+        [TestCase(OnlineSessionStatus.InSession, Starting, OnlineScreen.Busy)]
+        public void Resolve_BusyAndRoomTakePrecedenceOverFirstRun(OnlineSessionStatus status, OnlineLobbyPhase phase, OnlineScreen expected)
+        {
+            Assert.That(OnlineMenuRules.Resolve(status, phase, true,
+                ProfileScreenMode.Edit, needsFirstRun: true), Is.EqualTo(expected));
+        }
+
         // Full table: every status x lobby phase x wantsJoin.
         [TestCase(OnlineSessionStatus.SignedOut, Unavailable, false, OnlineScreen.Hub)]
         [TestCase(OnlineSessionStatus.SignedOut, Unavailable, true, OnlineScreen.Join)]

@@ -13,6 +13,9 @@ namespace AlienFarms.Core
         Room = 2,
 
         /// <summary>Waiting for the service (signing in, creating, joining, leaving, loading the match).</summary>
-        Busy = 3
+        Busy = 3,
+
+        /// <summary>Editing the local player profile.</summary>
+        Profile = 4
     }
 }

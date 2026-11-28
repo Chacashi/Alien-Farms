@@ -24,6 +24,7 @@ namespace AlienFarms.Networking.Session
     {
         /// <summary>Player property holding the display name shown in the participant list (member-visible).</summary>
         public const string DisplayNameProperty = "displayName";
+        public const string AvatarIdProperty = "avatarId";
 
         // One session at a time: a constant type makes the SDK refuse a second create/join instead of leaking one.
         private const string SessionType = "alien-farms-match";
@@ -72,6 +73,7 @@ namespace AlienFarms.Networking.Session
 
         private string _joinCode;
         private string _displayName = string.Empty;
+        private string _avatarId = string.Empty;
         private RelaySessionStart _current;
         private int _startsInFlight;
         private Task _refresh;
@@ -166,6 +168,8 @@ namespace AlienFarms.Networking.Session
         {
             _displayName = displayName ?? string.Empty;
         }
+
+        public void SetAvatarId(string avatarId) => _avatarId = AvatarIdRules.Normalize(avatarId);
 
         /// <summary>Creates a private Relay session hosted by this machine. Never throws; cancellation returns a failure without error key.</summary>
         internal Task<RelaySessionStart> CreateAsync(NetworkManager manager, CancellationToken cancellationToken)
@@ -947,7 +951,8 @@ namespace AlienFarms.Networking.Session
         {
             return new Dictionary<string, PlayerProperty>
             {
-                { DisplayNameProperty, new PlayerProperty(_displayName, VisibilityPropertyOptions.Member) }
+                { DisplayNameProperty, new PlayerProperty(_displayName, VisibilityPropertyOptions.Member) },
+                { AvatarIdProperty, new PlayerProperty(_avatarId, VisibilityPropertyOptions.Member) }
             };
         }
 

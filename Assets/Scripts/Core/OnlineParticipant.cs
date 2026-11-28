@@ -6,17 +6,25 @@ namespace AlienFarms.Core
     public readonly struct OnlineParticipant : IEquatable<OnlineParticipant>
     {
         public OnlineParticipant(string ugsPlayerId, string displayName, bool isHost, bool isLocal)
+            : this(ugsPlayerId, displayName, isHost, isLocal, string.Empty)
+        {
+        }
+
+        public OnlineParticipant(string ugsPlayerId, string displayName, bool isHost, bool isLocal, string avatarId)
         {
             UgsPlayerId = ugsPlayerId;
             DisplayName = displayName;
             IsHost = isHost;
             IsLocal = isLocal;
+            AvatarId = avatarId ?? string.Empty;
         }
 
         /// <summary>Unity Authentication player id.</summary>
         public string UgsPlayerId { get; }
 
         public string DisplayName { get; }
+
+        public string AvatarId { get; }
 
         public bool IsHost { get; }
 
@@ -28,7 +36,8 @@ namespace AlienFarms.Core
             return string.Equals(UgsPlayerId, other.UgsPlayerId, StringComparison.Ordinal)
                 && string.Equals(DisplayName, other.DisplayName, StringComparison.Ordinal)
                 && IsHost == other.IsHost
-                && IsLocal == other.IsLocal;
+                && IsLocal == other.IsLocal
+                && string.Equals(AvatarId, other.AvatarId, StringComparison.Ordinal);
         }
 
         public override bool Equals(object obj)
@@ -38,7 +47,7 @@ namespace AlienFarms.Core
 
         public override int GetHashCode()
         {
-            return HashCode.Combine(UgsPlayerId, DisplayName, IsHost, IsLocal);
+            return HashCode.Combine(UgsPlayerId, DisplayName, IsHost, IsLocal, AvatarId);
         }
     }
 }

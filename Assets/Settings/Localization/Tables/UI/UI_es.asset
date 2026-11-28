@@ -754,6 +754,142 @@ MonoBehaviour:
     m_Localized: "Contin\xFAa en el navegador\u2026"
     m_Metadata:
       m_Items: []
+  - m_Id: 9958228612599808
+    m_Localized: Tu perfil
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154240
+    m_Localized: "\xA1Bienvenido a Alien Farms!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154241
+    m_Localized: "Elige c\xF3mo te ver\xE1n los dem\xE1s jugadores."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154242
+    m_Localized: Nombre
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154243
+    m_Localized: Imagen de perfil
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154244
+    m_Localized: "Descripci\xF3n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154245
+    m_Localized: Estado
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154246
+    m_Localized: "Cumplea\xF1os"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154247
+    m_Localized: Sin fecha
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154248
+    m_Localized: Guardar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154249
+    m_Localized: Confirmar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154250
+    m_Localized: Saltar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154251
+    m_Localized: Volver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154252
+    m_Localized: Reintentar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154253
+    m_Localized: Editar perfil
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154254
+    m_Localized: Perfil
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154255
+    m_Localized: "Cargando perfil\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154256
+    m_Localized: "Guardando\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154257
+    m_Localized: "Perfil sin conexi\xF3n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154258
+    m_Localized: Completa tu perfil
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154259
+    m_Localized: Perfil guardado.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154260
+    m_Localized: El nombre debe tener al menos {0} caracteres.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154261
+    m_Localized: "Ese nombre no es v\xE1lido."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154262
+    m_Localized: Esa fecha no existe.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154263
+    m_Localized: La fecha no puede ser futura.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154264
+    m_Localized: Elige una imagen de la lista.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154265
+    m_Localized: "Sin conexi\xF3n: no se pudo guardar tu perfil."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154266
+    m_Localized: "Demasiadas solicitudes. Int\xE9ntalo en un momento."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154267
+    m_Localized: "El perfil en la nube no est\xE1 disponible."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154268
+    m_Localized: "Inicia sesi\xF3n para editar tu perfil."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154269
+    m_Localized: "Tu perfil es de una versi\xF3n m\xE1s nueva del juego."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154270
+    m_Localized: Espera a que termine el guardado.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154271
+    m_Localized: "El perfil no est\xE1 disponible."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9958228646154272
+    m_Localized: No se pudo guardar el perfil.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

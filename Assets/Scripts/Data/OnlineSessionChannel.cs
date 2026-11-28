@@ -17,6 +17,7 @@ namespace AlienFarms.Data
         public const int MaxParticipants = 2;
 
         /// <summary>PlayerPrefs key of the name typed by the player on this device (local convenience only).</summary>
+        [Obsolete("Only used for migration to Cloud Save.")]
         public const string DisplayNamePrefsKey = "AlienFarms.Online.DisplayName";
 
         private static int s_generation;
@@ -33,10 +34,8 @@ namespace AlienFarms.Data
         [NonSerialized] private string _rejoinCode;
         [NonSerialized] private double _rejoinExpiresAt;
         [NonSerialized] private bool _isRejoining;
-        // Device preference, not session state: loaded lazily (PlayerPrefs is not available during asset loading) and
-        // kept across generations because every write goes through to PlayerPrefs.
         [NonSerialized] private string _displayName;
-        [NonSerialized] private bool _displayNameLoaded;
+        [NonSerialized] private string _avatarId;
 
         /// <summary>Raised after any state change (status, code, participants, error).</summary>
         public event Action Changed;
@@ -98,18 +97,8 @@ namespace AlienFarms.Data
         /// <summary>When the offer expires, in <see cref="Time.realtimeSinceStartupAsDouble"/> seconds (0 without an offer).</summary>
         public double RejoinExpiresAt => HasRejoinOffer ? _rejoinExpiresAt : 0d;
 
-        /// <summary>
-        /// Name typed by the player on this device, sanitized (<see cref="DisplayNameSanitizer"/>); empty when none
-        /// (the service then falls back to the generated UGS name).
-        /// </summary>
-        public string DisplayName
-        {
-            get
-            {
-                EnsureDisplayNameLoaded();
-                return _displayName;
-            }
-        }
+        public string DisplayName => IsCurrent ? _displayName ?? string.Empty : string.Empty;
+        public string AvatarId => IsCurrent ? _avatarId ?? string.Empty : string.Empty;
 
         private bool IsCurrent => _generation == s_generation;
 
@@ -235,35 +224,21 @@ namespace AlienFarms.Data
             return true;
         }
 
-        /// <summary>Stores the name typed by the player (sanitized; empty clears it) and persists it on this device.</summary>
-        public void SetDisplayName(string name)
+        public void SetDisplayName(string name) => SetProfileIdentity(name, AvatarId);
+        public void SetAvatarId(string id) => SetProfileIdentity(DisplayName, id);
+
+        public void SetProfileIdentity(string name, string avatarId)
         {
-            EnsureDisplayNameLoaded();
-            string clean = DisplayNameSanitizer.Sanitize(name);
-            if (string.Equals(_displayName, clean, StringComparison.Ordinal))
+            EnsureCurrent();
+            string cleanName = DisplayNameSanitizer.Sanitize(name);
+            string cleanAvatar = AvatarIdRules.Normalize(avatarId);
+            if (cleanName == DisplayName && cleanAvatar == AvatarId)
             {
                 return;
             }
 
-            _displayName = clean;
-            try
-            {
-                if (clean.Length == 0)
-                {
-                    PlayerPrefs.DeleteKey(DisplayNamePrefsKey);
-                }
-                else
-                {
-                    PlayerPrefs.SetString(DisplayNamePrefsKey, clean);
-                }
-
-                PlayerPrefs.Save();
-            }
-            catch (Exception exception)
-            {
-                Debug.LogWarning($"[{nameof(OnlineSessionChannel)}] Could not save the display name: {exception.Message}", this);
-            }
-
+            _displayName = cleanName;
+            _avatarId = cleanAvatar;
             Changed?.Invoke();
         }
 
@@ -324,6 +299,8 @@ namespace AlienFarms.Data
             {
                 _localPlayerId = null;
                 _localPlayerName = null;
+                _displayName = null;
+                _avatarId = null;
                 _rejoinCode = null;
                 _rejoinExpiresAt = 0d;
                 ClearSessionData();
@@ -343,6 +320,13 @@ namespace AlienFarms.Data
             if (string.Equals(_localPlayerId, playerId, StringComparison.Ordinal))
             {
                 return;
+            }
+
+            if (_localPlayerId != null)
+            {
+                _localPlayerName = null;
+                _displayName = null;
+                _avatarId = null;
             }
 
             _localPlayerId = playerId;
@@ -469,29 +453,12 @@ namespace AlienFarms.Data
             _isRejoining = false;
             _localPlayerId = null;
             _localPlayerName = null;
+            _displayName = null;
+            _avatarId = null;
             _lastErrorKey = null;
             _rejoinCode = null;
             _rejoinExpiresAt = 0d;
             ClearSessionData();
-        }
-
-        private void EnsureDisplayNameLoaded()
-        {
-            if (_displayNameLoaded)
-            {
-                return;
-            }
-
-            _displayNameLoaded = true;
-            try
-            {
-                _displayName = DisplayNameSanitizer.Sanitize(PlayerPrefs.GetString(DisplayNamePrefsKey, string.Empty));
-            }
-            catch (Exception exception)
-            {
-                _displayName = string.Empty;
-                Debug.LogWarning($"[{nameof(OnlineSessionChannel)}] Could not read the display name: {exception.Message}", this);
-            }
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

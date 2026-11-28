@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84e0aea66dcb421abf9628e95ab95b37, type: 3}
+  m_Name: AvatarCatalog
+  m_EditorClassIdentifier: AlienFarms.Runtime::AlienFarms.Data.AvatarCatalog
+  _entries:
+  - _id: alien
+    _sprite: {fileID: 21300000, guid: ee98ce18411fee34a93201db5f9ceee5, type: 3}
+  - _id: farmer
+    _sprite: {fileID: 21300000, guid: b9fcfba48f0ee8347aef3f1dee832e74, type: 3}
+  - _id: chicken
+    _sprite: {fileID: 21300000, guid: d7b4868961cf5844abf64231f1fa1de1, type: 3}
+  - _id: cow
+    _sprite: {fileID: 21300000, guid: 4d7f986c8519f254abd0e5e8dc971060, type: 3}
+  - _id: sheep
+    _sprite: {fileID: 21300000, guid: 70e25fe842bccf74f99afd970e921f31, type: 3}
+  _defaultId: alien

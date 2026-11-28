@@ -9,7 +9,7 @@ using UnityEngine.Localization;
 namespace AlienFarms.UI
 {
     /// <summary>
-    /// Online panel (hub, join, room, busy) of the MainMenu. Pure view: everything lives in the scene and is referenced
+    /// Online panel (hub, join, room, busy, profile) of the MainMenu. Pure view: everything lives in the scene and is referenced
     /// here; <see cref="OnlineMenuController"/> drives it on channel changes (never per frame). Lives on an always-active
     /// object and toggles <see cref="_panelRoot"/>. Dynamic texts (error, busy label, hint) swap the entry of a
     /// <see cref="LocalizedString"/>; their text arrives through StringChanged, so strings are only built on changes.
@@ -24,9 +24,6 @@ namespace AlienFarms.UI
         [SerializeField, Tooltip("Busy label entry; the key is replaced at runtime.")]
         private LocalizedString _busyEntry = new LocalizedString(LocalizationKeys.UiTable, LocalizationKeys.OnlineBusySigningIn);
 
-        [SerializeField, Tooltip("'Signed in as {0}' format (non-Smart).")]
-        private LocalizedString _signedInEntry = new LocalizedString(LocalizationKeys.UiTable, LocalizationKeys.OnlineHubSignedInAs);
-
         [SerializeField, Tooltip("'Reconnect ({0} s)' format (non-Smart): used as a TextMeshPro SetText template, so only {0} may hold braces.")]
         private LocalizedString _rejoinEntry = new LocalizedString(LocalizationKeys.UiTable, LocalizationKeys.OnlineHubRejoin);
 
@@ -40,6 +37,7 @@ namespace AlienFarms.UI
         [SerializeField] private GameObject _hubRoot;
         [SerializeField] private GameObject _joinRoot;
         [SerializeField] private GameObject _roomRoot;
+        [SerializeField] private GameObject _profileRoot;
 
         [SerializeField, Tooltip("Busy overlay (blocks raycasts).")]
         private GameObject _busyRoot;
@@ -64,7 +62,6 @@ namespace AlienFarms.UI
         private GameObject _roomLeave;
 
         [Header("Texts")]
-        [SerializeField] private TMP_Text _signedInAs;
 
         [SerializeField, Tooltip("Room code (large).")]
         private TMP_Text _code;
@@ -79,6 +76,8 @@ namespace AlienFarms.UI
         private TMP_InputField _codeInput;
 
         [Header("Hub")]
+        [SerializeField] private ProfileSummaryView _profileSummary;
+
         [SerializeField, Tooltip("BTN_Rejoin: shown while a reconnection offer is valid.")]
         private UnityEngine.UI.Button _rejoinButton;
 
@@ -90,9 +89,6 @@ namespace AlienFarms.UI
 
         [SerializeField, Tooltip("Hub BTN_Back (Explicit navigation): its Up goes to BTN_Rejoin while shown, else to the hub Join button.")]
         private UnityEngine.UI.Selectable _hubBackButton;
-
-        [SerializeField, Tooltip("INP_Name: name typed by the player (saved on end edit). Its character limit is set from code.")]
-        private TMP_InputField _nameInput;
 
         [Header("Room")]
         [SerializeField, Tooltip("One card per selectable character (matched by character, any order).")]
@@ -112,20 +108,15 @@ namespace AlienFarms.UI
 
         private LocalizedStringBinding _errorBinding;
         private LocalizedStringBinding _busyBinding;
-        private LocalizedStringBinding _signedInBinding;
         private LocalizedStringBinding _hintBinding;
         private LocalizedStringBinding _rejoinBinding;
         private Action<CharacterDefinition> _cardClickedHandler;
         private Action<CharacterDefinition> _cardSelectedHandler;
         private UnityEngine.Events.UnityAction<string> _codeSubmitHandler;
-        private UnityEngine.Events.UnityAction<string> _nameEndEditHandler;
         private int _rejoinSeconds = -1;
-        private int _nameEndEditFrame = -1;
         private bool _rejoinVisible;
         private bool _hasRejoinVisibility;
-        private string _signedInName;
         private string _codeText;
-        private bool _hasSignedIn;
         private bool _hasCode;
 
         /// <summary>A card was clicked / submitted (pick request).</summary>
@@ -137,20 +128,11 @@ namespace AlienFarms.UI
         /// <summary>The join code input was submitted (Enter / pad Submit while editing).</summary>
         public event Action CodeSubmitted;
 
-        /// <summary>The name input finished an edit (Enter, pad Submit, click outside, Cancel); carries the raw text.</summary>
-        public event Action<string> NameEdited;
-
         /// <summary>Text typed in the join code input (null without input).</summary>
         public string CodeText => _codeInput != null ? _codeInput.text : null;
 
         /// <summary>Hub 'Reconnect' button (null when not assigned).</summary>
         public GameObject RejoinSelectable => _rejoinButton != null ? _rejoinButton.gameObject : null;
-
-        /// <summary>
-        /// True while the name input is being edited, and on the frame its edit ended: the field's own Cancel (end edit)
-        /// and the owner's latched Cancel arrive in different updates, and the latter must not leave the hub.
-        /// </summary>
-        public bool IsEditingName => _nameInput != null && (_nameInput.isFocused || Time.frameCount - _nameEndEditFrame <= 1);
 
         /// <summary>Room 'Leave' button.</summary>
         public GameObject LeaveSelectable => _roomLeave;
@@ -162,37 +144,22 @@ namespace AlienFarms.UI
         {
             _errorBinding = new LocalizedStringBinding(_errorEntry, RefreshError);
             _busyBinding = new LocalizedStringBinding(_busyEntry, RefreshBusy);
-            _signedInBinding = new LocalizedStringBinding(_signedInEntry, RefreshSignedIn);
             _hintBinding = new LocalizedStringBinding(_hintEntry, RefreshHint);
             _rejoinBinding = new LocalizedStringBinding(_rejoinEntry, RefreshRejoin);
             _cardClickedHandler = HandleCardClicked;
             _cardSelectedHandler = HandleCardSelected;
             _codeSubmitHandler = HandleCodeSubmitted;
-            _nameEndEditHandler = HandleNameEndEdit;
-            if (_nameInput != null)
-            {
-                _nameInput.characterLimit = DisplayNameSanitizer.MaxTypedLength;
-                // Pending from 2.2 (INP_Code): an active field swallows the D-pad. This one only starts editing on
-                // Submit / click, so pad navigation passes over it; Submit or Cancel end the edit.
-                _nameInput.shouldActivateOnSelect = false;
-            }
         }
 
         private void OnEnable()
         {
             _errorBinding.Enable();
             _busyBinding.Enable();
-            _signedInBinding.Enable();
             _hintBinding.Enable();
             _rejoinBinding.Enable();
             if (_codeInput != null)
             {
                 _codeInput.onSubmit.AddListener(_codeSubmitHandler);
-            }
-
-            if (_nameInput != null)
-            {
-                _nameInput.onEndEdit.AddListener(_nameEndEditHandler);
             }
 
             for (int i = 0; i < _cardButtons.Length; i++)
@@ -209,17 +176,11 @@ namespace AlienFarms.UI
         {
             _errorBinding.Disable();
             _busyBinding.Disable();
-            _signedInBinding.Disable();
             _hintBinding.Disable();
             _rejoinBinding.Disable();
             if (_codeInput != null)
             {
                 _codeInput.onSubmit.RemoveListener(_codeSubmitHandler);
-            }
-
-            if (_nameInput != null)
-            {
-                _nameInput.onEndEdit.RemoveListener(_nameEndEditHandler);
             }
 
             for (int i = 0; i < _cardButtons.Length; i++)
@@ -245,6 +206,7 @@ namespace AlienFarms.UI
             SetActive(_joinRoot, screen == OnlineScreen.Join);
             SetActive(_roomRoot, screen == OnlineScreen.Room);
             SetActive(_busyRoot, screen == OnlineScreen.Busy);
+            SetActive(_profileRoot, screen == OnlineScreen.Profile);
         }
 
         /// <summary>Root the owner's event system is scoped to on <paramref name="screen"/>.</summary>
@@ -258,6 +220,8 @@ namespace AlienFarms.UI
                     return _roomRoot;
                 case OnlineScreen.Busy:
                     return _busyRoot;
+                case OnlineScreen.Profile:
+                    return _profileRoot;
                 default:
                     return _hubRoot;
             }
@@ -279,25 +243,15 @@ namespace AlienFarms.UI
             }
         }
 
-        // ---- Texts ----
-
-        /// <summary>Hub 'Signed in as {0}' line; null hides it.</summary>
-        public void SetSignedInAs(string displayName)
+        public void RenderProfileSummary(string displayName, Sprite avatar, string stateKey, bool canOpen)
         {
-            if (_hasSignedIn && string.Equals(_signedInName, displayName, StringComparison.Ordinal))
+            if (_profileSummary != null)
             {
-                return;
+                _profileSummary.Render(displayName, avatar, stateKey, canOpen);
             }
-
-            _hasSignedIn = true;
-            _signedInName = displayName;
-            if (_signedInAs != null)
-            {
-                SetActive(_signedInAs.gameObject, !string.IsNullOrEmpty(displayName));
-            }
-
-            RefreshSignedIn();
         }
+
+        // ---- Texts ----
 
         /// <summary>
         /// Hub 'Reconnect (n s)' button: shown with <paramref name="seconds"/> while <paramref name="visible"/>. The label
@@ -317,30 +271,6 @@ namespace AlienFarms.UI
             {
                 _rejoinSeconds = seconds;
                 RefreshRejoin();
-            }
-        }
-
-        /// <summary>Shows <paramref name="displayName"/> in the name input, unless the player is editing it.</summary>
-        public void SetNameText(string displayName)
-        {
-            if (_nameInput == null || _nameInput.isFocused)
-            {
-                return;
-            }
-
-            displayName ??= string.Empty;
-            if (!string.Equals(_nameInput.text, displayName, StringComparison.Ordinal))
-            {
-                _nameInput.SetTextWithoutNotify(displayName);
-            }
-        }
-
-        /// <summary>Ends an edit in progress of the name input (its end edit saves the name).</summary>
-        public void EndNameEdit()
-        {
-            if (_nameInput != null && _nameInput.isFocused)
-            {
-                _nameInput.DeactivateInputField();
             }
         }
 
@@ -412,13 +342,13 @@ namespace AlienFarms.UI
             }
         }
 
-        public void RenderSeat(PlayerId player, in OnlineLobbySeat seat, bool occupied, CharacterDefinition character)
+        public void RenderSeat(PlayerId player, in OnlineLobbySeat seat, bool occupied, CharacterDefinition character, Sprite avatar)
         {
             for (int i = 0; i < _seats.Length; i++)
             {
                 if (_seats[i] != null && _seats[i].Player == player)
                 {
-                    _seats[i].Render(seat, occupied, character);
+                    _seats[i].Render(seat, occupied, character, avatar);
                 }
             }
         }
@@ -473,12 +403,6 @@ namespace AlienFarms.UI
         // ---- Internals ----
 
         private void HandleCodeSubmitted(string text) => CodeSubmitted?.Invoke();
-
-        private void HandleNameEndEdit(string text)
-        {
-            _nameEndEditFrame = Time.frameCount;
-            NameEdited?.Invoke(text);
-        }
 
         // On a visibility change of BTN_Rejoin only: Join and Back go through it while shown and skip it while hidden
         // (Navigation is a struct: no allocation). BTN_Rejoin's own Up / Down (Join / Back) live in the prefab.
@@ -538,17 +462,6 @@ namespace AlienFarms.UI
         private void RefreshHint() => Write(_hint, _hintBinding);
 
         // On name or language change only.
-        private void RefreshSignedIn()
-        {
-            string format = _signedInBinding?.Value;
-            if (_signedInAs == null || format == null || string.IsNullOrEmpty(_signedInName))
-            {
-                return;
-            }
-
-            _signedInAs.SetText(string.Format(format, _signedInName));
-        }
-
         private static void Write(TMP_Text target, LocalizedStringBinding binding)
         {
             string value = binding?.Value;
@@ -569,7 +482,7 @@ namespace AlienFarms.UI
         private void OnValidate()
         {
             if (_errorEntry == null || _errorEntry.IsEmpty || _busyEntry == null || _busyEntry.IsEmpty
-                || _signedInEntry == null || _signedInEntry.IsEmpty || _hintEntry == null || _hintEntry.IsEmpty
+                || _hintEntry == null || _hintEntry.IsEmpty
                 || _rejoinEntry == null || _rejoinEntry.IsEmpty)
             {
                 Debug.LogWarning($"[{nameof(OnlinePanelView)}] Empty localized string on '{name}'.", this);
@@ -584,7 +497,7 @@ namespace AlienFarms.UI
                 Debug.LogWarning($"[{nameof(OnlinePanelView)}] Panel root on '{name}' contains this view.", this);
             }
 
-            if (_hubRoot == null || _joinRoot == null || _roomRoot == null || _busyRoot == null || _errorRoot == null)
+            if (_hubRoot == null || _joinRoot == null || _roomRoot == null || _busyRoot == null || _errorRoot == null || _profileRoot == null)
             {
                 Debug.LogWarning($"[{nameof(OnlinePanelView)}] Missing a screen root or the error root on '{name}'.", this);
             }
@@ -594,7 +507,7 @@ namespace AlienFarms.UI
                 Debug.LogWarning($"[{nameof(OnlinePanelView)}] Missing a first selected or the leave button on '{name}'.", this);
             }
 
-            if (_signedInAs == null || _code == null || _hint == null || _busyLabel == null || _error == null || _codeInput == null)
+            if (_code == null || _hint == null || _busyLabel == null || _error == null || _codeInput == null)
             {
                 Debug.LogWarning($"[{nameof(OnlinePanelView)}] Missing a text or the code input on '{name}'.", this);
             }
@@ -605,9 +518,9 @@ namespace AlienFarms.UI
                 Debug.LogWarning($"[{nameof(OnlinePanelView)}] '{name}' needs one button per card and {OnlineLobbyChannel.MaxSeats} seats.", this);
             }
 
-            if (_rejoinButton == null || _rejoinLabel == null || _nameInput == null)
+            if (_rejoinButton == null || _rejoinLabel == null || _profileSummary == null)
             {
-                Debug.LogWarning($"[{nameof(OnlinePanelView)}] Missing BTN_Rejoin, its label or INP_Name on '{name}'.", this);
+                Debug.LogWarning($"[{nameof(OnlinePanelView)}] Missing BTN_Rejoin, its label or the profile summary on '{name}'.", this);
             }
             else if (_rejoinLabel.TryGetComponent(out LocalizedText _))
             {

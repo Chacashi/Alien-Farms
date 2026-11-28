@@ -33,7 +33,11 @@ namespace AlienFarms.Menu
         [SerializeField, Tooltip("Optional: runtime progress channel (PlayerProgressChannel.asset). A 'host left' error becomes 'host left: win recorded' when a win was recorded for it.")]
         private PlayerProgressChannel _progress;
 
+        [SerializeField, Tooltip("Runtime channel for the local player's profile.")] private PlayerProfileChannel _profile;
+        [SerializeField, Tooltip("Avatar catalog for the hub and room seats.")] private AvatarCatalog _avatars;
+
         [Header("References")]
+        [SerializeField, Tooltip("Controller for the first-run and edit profile panels.")] private ProfileMenuController _profileMenu;
         [SerializeField, Tooltip("Online panel view (UI_OnlinePanel).")]
         private OnlinePanelView _view;
 
@@ -44,6 +48,8 @@ namespace AlienFarms.Menu
         private int _hoverIndex = NoHover;
         private bool _isActive;
         private bool _wantsJoin;
+        private ProfileScreenMode _requestedProfile;
+        private bool _returnToTitleAfterProfile;
         private bool _dirty;
         private bool _focusPending;
         private bool _hasShownScreen;
@@ -70,10 +76,32 @@ namespace AlienFarms.Menu
 
         private OnlineLobbyPhase LobbyPhase => _lobby != null ? _lobby.Phase : OnlineLobbyPhase.Unavailable;
 
-        private OnlineScreen CurrentScreen => OnlineMenuRules.Resolve(Status, LobbyPhase, _wantsJoin);
+        internal bool OwnsProfile => _profile != null && _session != null
+            && !string.IsNullOrEmpty(_session.LocalPlayerId) && _profile.OwnerId == _session.LocalPlayerId;
+
+        private bool NeedsFirstRun => _profileMenu != null && OwnsProfile && _profile.NeedsFirstRun;
+
+        private ProfileLoadState ProfileLoad => OwnsProfile ? _profile.LoadState : ProfileLoadState.Unavailable;
+
+        private OnlineScreen CurrentScreen => OnlineMenuRules.Resolve(Status, LobbyPhase, _wantsJoin,
+            _requestedProfile, NeedsFirstRun, ProfileLoad);
+
+        public bool IsProfileCurrent => _isActive && CurrentScreen == OnlineScreen.Profile;
+
+        public void RefreshProfile() => MarkDirty();
 
         private void OnEnable()
         {
+            if (_profile != null)
+            {
+                _profile.Changed += MarkDirty;
+            }
+
+            if (_profileMenu != null)
+            {
+                _profileMenu.CloseRequested += CloseProfile;
+            }
+
             if (_session != null)
             {
                 _session.Changed += MarkDirty;
@@ -94,7 +122,6 @@ namespace AlienFarms.Menu
                 _view.CardClicked += HandleCardClicked;
                 _view.CardSelected += HandleCardSelected;
                 _view.CodeSubmitted += HandleCodeSubmitted;
-                _view.NameEdited += HandleNameEdited;
             }
 
             // Changes may have happened while disabled (or before this scene loaded): rebuild everything.
@@ -104,6 +131,16 @@ namespace AlienFarms.Menu
 
         private void OnDisable()
         {
+            if (_profile != null)
+            {
+                _profile.Changed -= MarkDirty;
+            }
+
+            if (_profileMenu != null)
+            {
+                _profileMenu.CloseRequested -= CloseProfile;
+            }
+
             if (_session != null)
             {
                 _session.Changed -= MarkDirty;
@@ -124,7 +161,6 @@ namespace AlienFarms.Menu
                 _view.CardClicked -= HandleCardClicked;
                 _view.CardSelected -= HandleCardSelected;
                 _view.CodeSubmitted -= HandleCodeSubmitted;
-                _view.NameEdited -= HandleNameEdited;
             }
         }
 
@@ -183,12 +219,18 @@ namespace AlienFarms.Menu
             }
 
             // Leaving the hub gives up the seat held after a drop: the automatic rejoin must not bring the player back.
-            if (_session != null)
+            if (_session != null && !_returnToTitleAfterProfile)
             {
                 _session.RequestDeclineRejoin();
             }
 
             _isActive = false;
+            _requestedProfile = ProfileScreenMode.None;
+            _returnToTitleAfterProfile = false;
+            if (_profileMenu != null)
+            {
+                _profileMenu.Clear();
+            }
             _owner = null;
             _dirty = false;
             _shownRejoin = false;
@@ -236,14 +278,9 @@ namespace AlienFarms.Menu
                     return true;
                 case OnlineScreen.Busy:
                     return CancelBusyInternal();
+                case OnlineScreen.Profile:
+                    return _profileMenu != null && _profileMenu.HandleCancel();
                 default:
-                    // Cancel while typing the name only ends the edit (it is saved); it never leaves the hub.
-                    if (_view != null && _view.IsEditingName)
-                    {
-                        _view.EndNameEdit();
-                        return true;
-                    }
-
                     ExitRequested?.Invoke();
                     return true;
             }
@@ -251,10 +288,56 @@ namespace AlienFarms.Menu
 
         // ---- Buttons (OnClick) ----
 
+        /// <summary>Opens the profile from the online hub.</summary>
+        public void OpenProfile()
+        {
+            if (_isActive && Status == OnlineSessionStatus.Ready && CurrentScreen == OnlineScreen.Hub)
+            {
+                EnterProfile(false);
+            }
+        }
+
+        /// <summary>Requests the profile for the current online owner, including after title sign-in.</summary>
+        public void EnterProfile(bool returnToTitle)
+        {
+            if (!_isActive || _profileMenu == null)
+            {
+                return;
+            }
+
+            _requestedProfile = ProfileScreenMode.Edit;
+            _returnToTitleAfterProfile = returnToTitle;
+            _wantsJoin = false;
+            if (!returnToTitle && _session != null)
+            {
+                _session.ClearError();
+            }
+
+            MarkDirty();
+        }
+
+        private void CloseProfile()
+        {
+            _requestedProfile = ProfileScreenMode.None;
+            if (_profileMenu != null)
+            {
+                _profileMenu.Clear();
+            }
+
+            if (_returnToTitleAfterProfile)
+            {
+                ExitRequested?.Invoke();
+            }
+            else
+            {
+                MarkDirty();
+            }
+        }
+
         /// <summary>Hub 'Create room'. Signed out (sign-in failed): retries the sign-in instead.</summary>
         public void CreateRoom()
         {
-            if (!_isActive || _session == null)
+            if (!_isActive || _session == null || CurrentScreen != OnlineScreen.Hub)
             {
                 return;
             }
@@ -312,7 +395,7 @@ namespace AlienFarms.Menu
         /// <summary>Join screen 'Join': joins with the typed code (validated by the channel).</summary>
         public void ConfirmJoin()
         {
-            if (!_isActive || _session == null || _view == null)
+            if (!_isActive || _session == null || _view == null || CurrentScreen != OnlineScreen.Join)
             {
                 return;
             }
@@ -451,15 +534,6 @@ namespace AlienFarms.Menu
             _view.SetRejoin(visible, seconds);
         }
 
-        private void HandleNameEdited(string text)
-        {
-            if (_session != null)
-            {
-                // Sanitized and persisted by the channel; its Changed redraws the field with the clean name.
-                _session.SetDisplayName(text);
-            }
-        }
-
         private void MarkDirty()
         {
             _dirty = true;
@@ -530,11 +604,34 @@ namespace AlienFarms.Menu
             {
                 // Reached the room: the next time the hub shows, it is the hub (not the code screen).
                 _wantsJoin = false;
+                _requestedProfile = ProfileScreenMode.None;
+                _returnToTitleAfterProfile = false;
             }
 
-            OnlineScreen screen = OnlineMenuRules.Resolve(status, phase, _wantsJoin);
+            if (status == OnlineSessionStatus.Ready && _profileMenu != null && _profileMenu.ConsumeSaveSuccess())
+            {
+                CloseProfile();
+                if (!_isActive)
+                {
+                    return;
+                }
+            }
+
+            OnlineScreen screen = CurrentScreen;
+            if (screen != OnlineScreen.Profile)
+            {
+                if (_profileMenu != null)
+                {
+                    _profileMenu.Clear();
+                }
+            }
+            else
+            {
+                _wantsJoin = false;
+            }
+
             _view.ShowScreen(screen);
-            _view.ShowError(GetErrorKey(screen));
+            _view.ShowError(screen == OnlineScreen.Profile ? null : GetErrorKey(screen));
             if (screen != OnlineScreen.Hub)
             {
                 // BTN_Rejoin lives in the hub: no countdown to tick elsewhere.
@@ -547,12 +644,14 @@ namespace AlienFarms.Menu
             switch (screen)
             {
                 case OnlineScreen.Hub:
-                    _view.SetSignedInAs(GetLocalDisplayName());
-                    _view.SetNameText(_session != null ? _session.DisplayName : null);
+                    RenderProfileSummary(status);
                     RenderRejoin();
                     break;
+                case OnlineScreen.Profile:
+                    _profileMenu.Render(NeedsFirstRun ? ProfileScreenMode.FirstRun : ProfileScreenMode.Edit);
+                    break;
                 case OnlineScreen.Busy:
-                    _view.SetBusy(OnlineMenuRules.BusyKey(status, phase), OnlineMenuRules.CanCancelBusy(status));
+                    _view.SetBusy(OnlineMenuRules.BusyKey(status, phase, ProfileLoad), OnlineMenuRules.CanCancelBusy(status));
                     break;
                 case OnlineScreen.Room:
                     readOnly = RenderRoom(phase, out locked, out canStart);
@@ -565,9 +664,10 @@ namespace AlienFarms.Menu
             {
                 ApplyFocus(screen, readOnly, locked, canStart, screenChanged || roleChanged);
             }
-            else if (screen == OnlineScreen.Room && ShouldMoveRoomFocus(locked, canStart))
+            else if ((screen == OnlineScreen.Room && ShouldMoveRoomFocus(locked, canStart))
+                || (screen == OnlineScreen.Profile && ShouldMoveProfileFocus()))
             {
-                // The focused button / card stopped being usable (Start disabled, card taken): pick the default again.
+                // The focused control stopped being usable: pick the default again.
                 ApplyFocus(screen, readOnly, locked, canStart, true);
             }
 
@@ -592,6 +692,18 @@ namespace AlienFarms.Menu
             }
 
             return locked && canStart && !_shownCanStart && IsHost && selected == _view.LeaveSelectable;
+        }
+
+        private bool ShouldMoveProfileFocus()
+        {
+            if (_owner == null)
+            {
+                return false;
+            }
+
+            GameObject selected = _owner.CurrentSelection;
+            return selected == null ? _profileMenu.FirstSelected != null
+                : !selected.activeInHierarchy || (selected.TryGetComponent(out Selectable control) && !control.IsInteractable());
         }
 
         private bool IsHost => _session != null && _session.IsHost;
@@ -624,6 +736,10 @@ namespace AlienFarms.Menu
                 // First card the other player has not taken; all taken -> Leave.
                 GameObject card = _view.GetFirstFreeCard();
                 target = card != null ? card : _view.LeaveSelectable;
+            }
+            else if (screen == OnlineScreen.Profile)
+            {
+                target = _profileMenu.FirstSelected;
             }
             else if (screen == OnlineScreen.Hub && _shownRejoin && _view.RejoinSelectable != null)
             {
@@ -698,8 +814,24 @@ namespace AlienFarms.Menu
                 character = _roster.Get(index);
             }
 
-            _view.RenderSeat(id, seat, occupied, character);
+            Sprite avatar = occupied && _avatars != null ? _avatars.GetSpriteOrDefault(GetSeatAvatarId(id)) : null;
+            _view.RenderSeat(id, seat, occupied, character, avatar);
             return occupied && seat.HasCharacter;
+        }
+
+        private string GetSeatAvatarId(PlayerId seat)
+        {
+            int count = _session != null ? _session.ParticipantCount : 0;
+            for (int i = 0; i < count; i++)
+            {
+                OnlineParticipant participant = _session.GetParticipant(i);
+                if (OnlineSeatRules.SeatOf(participant) == seat)
+                {
+                    return participant.AvatarId;
+                }
+            }
+
+            return null;
         }
 
         private PlayerId LockedBy(int characterIndex)
@@ -750,46 +882,31 @@ namespace AlienFarms.Menu
             return _hostLeftWinShown ? LocalizationKeys.StatsHostLeftWin : key;
         }
 
-        /// <summary>
-        /// Local participant's name when known, else the typed name, else the name published after the sign-in (UGS
-        /// name); the raw player id only as a last resort (null when signed out).
-        /// </summary>
-        private string GetLocalDisplayName()
+        private void RenderProfileSummary(OnlineSessionStatus status)
         {
-            if (_session == null)
+            ProfileLoadState loadState = ProfileLoad;
+            string stateKey = loadState switch
             {
-                return null;
-            }
-
-            int count = _session.ParticipantCount;
-            for (int i = 0; i < count; i++)
-            {
-                OnlineParticipant participant = _session.GetParticipant(i);
-                if (participant.IsLocal && !string.IsNullOrEmpty(participant.DisplayName))
-                {
-                    return participant.DisplayName;
-                }
-            }
-
-            // Signed out: no "signed in as" line at all.
-            if (string.IsNullOrEmpty(_session.LocalPlayerId))
-            {
-                return null;
-            }
-
-            string typed = _session.DisplayName;
-            if (!string.IsNullOrEmpty(typed))
-            {
-                // As the others will see it (the payload holds 29 bytes).
-                return DisplayNameSanitizer.FitToPayload(DisplayNameSanitizer.Sanitize(typed));
-            }
-
-            string published = _session.LocalPlayerName;
-            return !string.IsNullOrEmpty(published) ? published : _session.LocalPlayerId;
+                ProfileLoadState.Loading => LocalizationKeys.ProfileStateLoading,
+                ProfileLoadState.Loaded => NeedsFirstRun ? LocalizationKeys.ProfileStateComplete : _profile.LastInfoKey,
+                ProfileLoadState.ReadOnly => LocalizationKeys.ProfileErrorNewerSchema,
+                _ => LocalizationKeys.ProfileStateOffline
+            };
+            bool loaded = loadState == ProfileLoadState.Loaded;
+            string nickname = loaded ? _profile.Profile.Nickname : _session != null ? _session.LocalPlayerName : null;
+            Sprite avatar = loaded && _avatars != null && !string.IsNullOrEmpty(nickname)
+                ? _avatars.GetSpriteOrDefault(_profile.Profile.AvatarId)
+                : null;
+            _view.RenderProfileSummary(nickname, avatar, stateKey, status == OnlineSessionStatus.Ready && _profileMenu != null);
         }
 
         private void OnValidate()
         {
+            if (_profile == null || _avatars == null || _profileMenu == null)
+            {
+                Debug.LogWarning($"[{nameof(OnlineMenuController)}] Missing profile channel, avatar catalog or profile menu.", this);
+            }
+
             if (_session == null || _lobby == null)
             {
                 Debug.LogWarning($"[{nameof(OnlineMenuController)}] Missing OnlineSessionChannel or OnlineLobbyChannel on '{name}'.", this);

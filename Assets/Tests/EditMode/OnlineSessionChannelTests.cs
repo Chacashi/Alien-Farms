@@ -10,17 +10,10 @@ namespace AlienFarms.Tests
     {
         private OnlineSessionChannel _channel;
         private int _changed;
-        private bool _hadSavedName;
-        private string _savedName;
 
         [SetUp]
         public void SetUp()
         {
-            // The display name lives in the editor's PlayerPrefs: keep the developer's value and restore it afterwards.
-            _hadSavedName = PlayerPrefs.HasKey(OnlineSessionChannel.DisplayNamePrefsKey);
-            _savedName = PlayerPrefs.GetString(OnlineSessionChannel.DisplayNamePrefsKey, string.Empty);
-            PlayerPrefs.DeleteKey(OnlineSessionChannel.DisplayNamePrefsKey);
-
             _channel = ScriptableObject.CreateInstance<OnlineSessionChannel>();
             _channel.Changed += CountChange;
             _changed = 0;
@@ -31,17 +24,6 @@ namespace AlienFarms.Tests
         {
             _channel.Changed -= CountChange;
             Object.DestroyImmediate(_channel);
-
-            if (_hadSavedName)
-            {
-                PlayerPrefs.SetString(OnlineSessionChannel.DisplayNamePrefsKey, _savedName);
-            }
-            else
-            {
-                PlayerPrefs.DeleteKey(OnlineSessionChannel.DisplayNamePrefsKey);
-            }
-
-            PlayerPrefs.Save();
         }
 
         // ---- Transition rules ----
@@ -520,19 +502,19 @@ namespace AlienFarms.Tests
         }
 
         [Test]
-        public void SetDisplayName_SanitizesPersistsAndRaisesChangedOnce()
+        public void ProfileIdentity_IsSanitizedAndScopedToThisChannel()
         {
-            _channel.SetDisplayName("  Ana<b>  ");
-            _channel.SetDisplayName("Anab");
-
+            _channel.SetProfileIdentity("  Ana<b>  ", " ALIEN ");
+            _channel.SetProfileIdentity("Anab", "alien");
             Assert.That(_channel.DisplayName, Is.EqualTo("Anab"));
+            Assert.That(_channel.AvatarId, Is.EqualTo("alien"));
             Assert.That(_changed, Is.EqualTo(1));
-            Assert.That(PlayerPrefs.GetString(OnlineSessionChannel.DisplayNamePrefsKey, null), Is.EqualTo("Anab"));
 
             var other = ScriptableObject.CreateInstance<OnlineSessionChannel>();
             try
             {
-                Assert.That(other.DisplayName, Is.EqualTo("Anab"), "Read back from PlayerPrefs.");
+                Assert.That(other.DisplayName, Is.Empty);
+                Assert.That(other.AvatarId, Is.Empty);
             }
             finally
             {
@@ -541,31 +523,16 @@ namespace AlienFarms.Tests
         }
 
         [Test]
-        public void SetDisplayName_Empty_ClearsTheSavedName()
+        public void ProfileIdentity_ClearsOnAccountChange()
         {
+            MoveToReady();
             _channel.SetDisplayName("Ana");
-
-            _channel.SetDisplayName("   ");
+            _channel.SetAvatarId("alien");
+            _channel.SetLocalPlayerId("another");
 
             Assert.That(_channel.DisplayName, Is.Empty);
-            Assert.That(PlayerPrefs.HasKey(OnlineSessionChannel.DisplayNamePrefsKey), Is.False);
+            Assert.That(_channel.AvatarId, Is.Empty);
         }
-
-        [Test]
-        public void DisplayName_SavedValueIsSanitizedOnLoad()
-        {
-            PlayerPrefs.SetString(OnlineSessionChannel.DisplayNamePrefsKey, " <Bob> ");
-            var other = ScriptableObject.CreateInstance<OnlineSessionChannel>();
-            try
-            {
-                Assert.That(other.DisplayName, Is.EqualTo("Bob"));
-            }
-            finally
-            {
-                Object.DestroyImmediate(other);
-            }
-        }
-
         // ---- Code format ----
 
         [TestCase("BCD789", "BCD789")]

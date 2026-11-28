@@ -6,24 +6,33 @@ namespace AlienFarms.Networking.Persistence
     /// <summary>Cloud Save failure reason → localization key (<see cref="PlayerProgressErrorKeys"/>) and whether to retry.</summary>
     public static class CloudSaveErrorRules
     {
-        public static string ToKey(CloudSaveExceptionReason reason)
+        public static string ToKey(CloudSaveExceptionReason reason) => Classify(reason) switch
+        {
+            CloudSaveFailure.Offline => PlayerProgressErrorKeys.Offline,
+            CloudSaveFailure.RateLimited => PlayerProgressErrorKeys.RateLimited,
+            CloudSaveFailure.Unavailable => PlayerProgressErrorKeys.Unavailable,
+            CloudSaveFailure.SignedOut => PlayerProgressErrorKeys.SignedOut,
+            _ => PlayerProgressErrorKeys.Unknown
+        };
+
+        public static CloudSaveFailure Classify(CloudSaveExceptionReason reason)
         {
             switch (reason)
             {
                 case CloudSaveExceptionReason.NoInternetConnection:
-                    return PlayerProgressErrorKeys.Offline;
+                    return CloudSaveFailure.Offline;
                 case CloudSaveExceptionReason.TooManyRequests:
-                    return PlayerProgressErrorKeys.RateLimited;
+                    return CloudSaveFailure.RateLimited;
                 case CloudSaveExceptionReason.ServiceUnavailable:
                 case CloudSaveExceptionReason.ProjectIdMissing:
                 case CloudSaveExceptionReason.NotFound:
-                    return PlayerProgressErrorKeys.Unavailable;
+                    return CloudSaveFailure.Unavailable;
                 case CloudSaveExceptionReason.PlayerIdMissing:
                 case CloudSaveExceptionReason.AccessTokenMissing:
                 case CloudSaveExceptionReason.Unauthorized:
-                    return PlayerProgressErrorKeys.SignedOut;
+                    return CloudSaveFailure.SignedOut;
                 default:
-                    return PlayerProgressErrorKeys.Unknown;
+                    return CloudSaveFailure.Unknown;
             }
         }
 
