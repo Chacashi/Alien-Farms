@@ -659,6 +659,98 @@ MonoBehaviour:
     m_Key: friends.error.limit_reached
     m_Metadata:
       m_Items: []
+  - m_Id: 9947767112454144
+    m_Key: account.error.not_configured
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202880
+    m_Key: account.error.busy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202881
+    m_Key: account.error.browser_failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202882
+    m_Key: account.error.timeout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202883
+    m_Key: account.error.denied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202884
+    m_Key: account.error.google_failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202885
+    m_Key: account.error.token_rejected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202886
+    m_Key: account.error.provider_not_configured
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202887
+    m_Key: account.error.other_google_linked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202888
+    m_Key: account.error.switch_failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202889
+    m_Key: account.error.sign_out_failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202890
+    m_Key: account.info.linked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202891
+    m_Key: account.info.switched
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202892
+    m_Key: account.info.signed_out
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202893
+    m_Key: account.info.session_expired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202894
+    m_Key: account.label.sign_in_google
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202895
+    m_Key: account.label.sign_out
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202896
+    m_Key: account.label.cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202897
+    m_Key: account.label.working
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202898
+    m_Key: account.label.checking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202899
+    m_Key: account.status.guest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202900
+    m_Key: account.status.google
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202901
+    m_Key: account.status.waiting_browser
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

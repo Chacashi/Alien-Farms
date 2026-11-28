@@ -1467,6 +1467,7 @@ GameObject:
   m_Component:
   - component: {fileID: 390636042}
   - component: {fileID: 390636043}
+  - component: {fileID: 390636044}
   m_Layer: 0
   m_Name: OnlineMenu
   m_TagString: Untagged
@@ -1506,6 +1507,21 @@ MonoBehaviour:
   _roster: {fileID: 11400000, guid: 3de2edb924d927747817895d267db547, type: 2}
   _progress: {fileID: 11400000, guid: 2c649e6a523ae744b971e3e9fd188922, type: 2}
   _view: {fileID: 6028712688285308282}
+--- !u!114 &390636044
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 390636041}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 303a38476f09454cad669d53ea992615, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AlienFarms.Runtime::AlienFarms.Menu.AccountMenuController
+  _account: {fileID: 11400000, guid: e8b29f9ff87f4f84498d98f2cc21dbb2, type: 2}
+  _session: {fileID: 11400000, guid: e886cd36434b8b84582b8c99c48ae0c1, type: 2}
+  _view: {fileID: 6028712688285308284}
 --- !u!1 &391438650
 GameObject:
   m_ObjectHideFlags: 0
@@ -6309,6 +6325,26 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7235941057505701830, guid: 6e452e6814b292c4e981bd1cb4b13f82, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7235941057505701830, guid: 6e452e6814b292c4e981bd1cb4b13f82, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 390636044}
+    - target: {fileID: 7235941057505701830, guid: 6e452e6814b292c4e981bd1cb4b13f82, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7235941057505701830, guid: 6e452e6814b292c4e981bd1cb4b13f82, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: OnAccountButton
+      objectReference: {fileID: 0}
+    - target: {fileID: 7235941057505701830, guid: 6e452e6814b292c4e981bd1cb4b13f82, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
+      value: AlienFarms.Menu.AccountMenuController, AlienFarms.Runtime
+      objectReference: {fileID: 0}
     - target: {fileID: 7282020079839575890, guid: 6e452e6814b292c4e981bd1cb4b13f82, type: 3}
       propertyPath: m_fontSize
       value: 26
@@ -6718,6 +6754,17 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 8323775060569646916, guid: 6e452e6814b292c4e981bd1cb4b13f82, type: 3}
   m_PrefabInstance: {fileID: 6028712688285308281}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &6028712688285308284 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 486469106736384952, guid: 6e452e6814b292c4e981bd1cb4b13f82, type: 3}
+  m_PrefabInstance: {fileID: 6028712688285308281}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b70a53b3be6a423da52a1510e29ca801, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AlienFarms.Runtime::AlienFarms.UI.AccountPanelView
 --- !u!1001 &7672388292010142392
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -95,6 +95,49 @@ namespace AlienFarms.Networking.Session
         /// <summary>UGS initialization and sign-in of this process.</summary>
         public UgsBootstrapper Bootstrapper => _bootstrapper;
 
+        public bool IsChangingAccount { get; private set; }
+
+        public bool TryBeginAccountChange()
+        {
+            if (!isActiveAndEnabled || _channel == null || _connection == null ||
+                _channel.Status != OnlineSessionStatus.Ready || _connection.HasSession ||
+                _channel.HasRejoinOffer || IsChangingAccount)
+            {
+                return false;
+            }
+
+            IsChangingAccount = true;
+            return true;
+        }
+
+        public void EndAccountChange()
+        {
+            if (!IsChangingAccount)
+            {
+                return;
+            }
+
+            IsChangingAccount = false;
+            if (!isActiveAndEnabled)
+            {
+                return;
+            }
+
+            if (!_bootstrapper.IsSignedIn)
+            {
+                _channel.SetError(OnlineSessionErrorKeys.SignInFailed);
+                _channel.TrySetStatus(OnlineSessionStatus.SignedOut);
+            }
+            else if (_channel.Status != OnlineSessionStatus.Ready)
+            {
+                PublishSignedIn();
+            }
+            else
+            {
+                PublishLocalPlayerName();
+            }
+        }
+
         /// <summary>Session this machine is in (null when none).</summary>
         public ISession CurrentSession => _connection != null ? _connection.Session : null;
 
@@ -195,7 +238,7 @@ namespace AlienFarms.Networking.Session
 
         private async void HandleSignInRequested()
         {
-            if (!_channel.TrySetStatus(OnlineSessionStatus.SigningIn))
+            if (IsChangingAccount || !_channel.TrySetStatus(OnlineSessionStatus.SigningIn))
             {
                 return;
             }
@@ -327,6 +370,12 @@ namespace AlienFarms.Networking.Session
         {
             operation = 0;
             cancellation = null;
+            if (IsChangingAccount)
+            {
+                _channel.SetError(OnlineSessionErrorKeys.Busy);
+                return false;
+            }
+
             if (!_bootstrapper.IsSignedIn)
             {
                 // Lost the sign-in (expired, signed out elsewhere): back to SignedOut so the menu can sign in again.
@@ -783,6 +832,16 @@ namespace AlienFarms.Networking.Session
         // Signed out or the session token expired: the session cannot be kept; the menu has to sign in again.
         private void HandleSignedOut()
         {
+            if (IsChangingAccount)
+            {
+                _operation++;
+                CancelStart();
+                UnsubscribeSession();
+                _channel.TrySetStatus(OnlineSessionStatus.SignedOut);
+                _channel.TrySetStatus(OnlineSessionStatus.SigningIn);
+                return;
+            }
+
             if (_channel.Status == OnlineSessionStatus.SignedOut)
             {
                 return;
@@ -939,10 +998,12 @@ namespace AlienFarms.Networking.Session
             SubscribeAuthentication();
             _channel.SetLocalPlayerId(_bootstrapper.PlayerId);
 
-            // What the hub shows when the player typed no name (never the raw player id).
-            _channel.SetLocalPlayerName(DisplayNameResolver.Resolve(null, _bootstrapper.PlayerName, _displayName, _bootstrapper.Profile));
+            PublishLocalPlayerName();
             _channel.TrySetStatus(OnlineSessionStatus.Ready);
         }
+
+        private void PublishLocalPlayerName() =>
+            _channel.SetLocalPlayerName(DisplayNameResolver.Resolve(null, _bootstrapper.PlayerName, _displayName, _bootstrapper.Profile));
 
         // Ready when still signed in, SignedOut otherwise: the channel is never left Ready without a sign-in.
         private void MoveToIdle()

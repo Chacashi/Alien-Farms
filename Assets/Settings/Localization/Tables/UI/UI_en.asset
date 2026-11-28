@@ -662,6 +662,98 @@ MonoBehaviour:
     m_Localized: You reached the friends or friend requests limit
     m_Metadata:
       m_Items: []
+  - m_Id: 9947767112454144
+    m_Localized: Google sign-in is not available.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202880
+    m_Localized: Leave the room to change account.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202881
+    m_Localized: Could not open sign-in in the browser.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202882
+    m_Localized: Sign-in took too long. Try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202883
+    m_Localized: You declined access in Google.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202884
+    m_Localized: Google could not complete the sign-in.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202885
+    m_Localized: Your Google account could not be verified.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202886
+    m_Localized: Google is not enabled on the game server.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202887
+    m_Localized: This player already has another Google account. Sign out first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202888
+    m_Localized: Could not switch to that account. You are still a guest.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202889
+    m_Localized: Could not sign out.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202890
+    m_Localized: Google account linked. Your progress is kept.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202891
+    m_Localized: Signed in with your Google account.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202892
+    m_Localized: Signed out. Playing as a guest.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202893
+    m_Localized: Your session expired. Sign in with Google again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202894
+    m_Localized: Sign in with Google
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202895
+    m_Localized: Sign out
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202896
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202897
+    m_Localized: "Connecting\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202898
+    m_Localized: "Checking account\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202899
+    m_Localized: 'Account: guest'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202900
+    m_Localized: 'Account: Google'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202901
+    m_Localized: "Continue in your browser\u2026"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

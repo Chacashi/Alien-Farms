@@ -21,6 +21,7 @@ namespace AlienFarms.Networking.Session
 
         private readonly string _environmentName;
         private readonly string _profile;
+        private readonly IAuthenticationService _authenticationOverride;
 
         private Task<bool> _pending;
 
@@ -30,21 +31,30 @@ namespace AlienFarms.Networking.Session
             _profile = profile;
         }
 
+        internal UgsBootstrapper(IAuthenticationService authentication) : this(null, null)
+        {
+            _authenticationOverride = authentication ?? throw new ArgumentNullException(nameof(authentication));
+        }
+
         /// <summary>Authentication profile used by this process (null = default profile).</summary>
         public string Profile => _profile;
 
         /// <summary>Error key (<see cref="OnlineSessionErrorKeys"/>) of the last failed attempt; null after a success.</summary>
         public string LastErrorKey { get; private set; }
 
+        public bool SessionWasReset { get; private set; }
+
+        internal void AcknowledgeSessionReset() => SessionWasReset = false;
+
         public bool IsSignedIn => Authentication != null && Authentication.IsSignedIn;
 
         /// <summary>Authentication service once the services are initialized (null before).</summary>
-        public IAuthenticationService Authentication => UnityServices.State == ServicesInitializationState.Initialized
+        public IAuthenticationService Authentication => _authenticationOverride ?? (UnityServices.State == ServicesInitializationState.Initialized
             ? AuthenticationService.Instance
-            : null;
+            : null);
 
         /// <summary>Unity Authentication player id (null until signed in).</summary>
-        public string PlayerId => IsSignedIn ? AuthenticationService.Instance.PlayerId : null;
+        public string PlayerId => IsSignedIn ? Authentication.PlayerId : null;
 
         /// <summary>
         /// Generated UGS player name ("Name#1234") once fetched after the sign-in; null when not signed in or the fetch
@@ -59,7 +69,7 @@ namespace AlienFarms.Networking.Session
                     return null;
                 }
 
-                string name = AuthenticationService.Instance.PlayerName;
+                string name = Authentication.PlayerName;
                 return string.IsNullOrWhiteSpace(name) ? null : name;
             }
         }
@@ -127,7 +137,7 @@ namespace AlienFarms.Networking.Session
 
                 if (!auth.IsSignedIn)
                 {
-                    await auth.SignInAnonymouslyAsync();
+                    await SignInAnonymouslyAsync(auth);
                 }
 
                 await FetchPlayerNameAsync(auth);
@@ -137,14 +147,32 @@ namespace AlienFarms.Networking.Session
             catch (Exception exception)
             {
                 string key = OnlineSessionErrorMapper.FromException(exception, OnlineSessionErrorKeys.SignInFailed) ?? OnlineSessionErrorKeys.SignInFailed;
-                return Fail(key, exception.Message);
+                return Fail(key, exception.GetType().Name);
             }
         }
 
-        // A missing name never fails the sign-in: the service falls back to the serialized name.
-        private static async Task FetchPlayerNameAsync(IAuthenticationService auth)
+        internal async Task SignInAnonymouslyAsync(IAuthenticationService auth)
         {
-            if (!string.IsNullOrWhiteSpace(auth.PlayerName))
+            try
+            {
+                await auth.SignInAnonymouslyAsync();
+            }
+            catch (AuthenticationException exception) when (exception.ErrorCode == AuthenticationErrorCodes.InvalidSessionToken)
+            {
+                auth.ClearSessionToken();
+                SessionWasReset = true;
+                await auth.SignInAnonymouslyAsync();
+            }
+        }
+
+        public Task RefreshPlayerNameAsync() => IsSignedIn
+            ? FetchPlayerNameAsync(Authentication, force: true)
+            : Task.CompletedTask;
+
+        // A missing name never fails the sign-in: the service falls back to the serialized name.
+        private static async Task FetchPlayerNameAsync(IAuthenticationService auth, bool force = false)
+        {
+            if (!force && !string.IsNullOrWhiteSpace(auth.PlayerName))
             {
                 return;
             }
@@ -155,7 +183,7 @@ namespace AlienFarms.Networking.Session
             }
             catch (Exception exception)
             {
-                Debug.LogWarning($"[{nameof(UgsBootstrapper)}] Could not get the UGS player name: {exception.Message}");
+                Debug.LogWarning($"[{nameof(UgsBootstrapper)}] Could not get the UGS player name: {exception.GetType().Name}");
             }
         }
 

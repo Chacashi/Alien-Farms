@@ -662,6 +662,98 @@ MonoBehaviour:
     m_Localized: "Alcanzaste el l\xEDmite de amigos o solicitudes"
     m_Metadata:
       m_Items: []
+  - m_Id: 9947767112454144
+    m_Localized: "El inicio con Google no est\xE1 disponible."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202880
+    m_Localized: Sal de la sala para cambiar de cuenta.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202881
+    m_Localized: "No se pudo abrir el inicio de sesi\xF3n en el navegador."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202882
+    m_Localized: "El inicio de sesi\xF3n tard\xF3 demasiado. Int\xE9ntalo de nuevo."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202883
+    m_Localized: Cancelaste el permiso en Google.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202884
+    m_Localized: "Google no complet\xF3 el inicio de sesi\xF3n."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202885
+    m_Localized: No se pudo verificar tu cuenta de Google.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202886
+    m_Localized: "Google no est\xE1 activado en el servidor del juego."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202887
+    m_Localized: "Este jugador ya tiene otra cuenta de Google. Cierra sesi\xF3n primero."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202888
+    m_Localized: No se pudo entrar con esa cuenta. Sigues como invitado.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202889
+    m_Localized: "No se pudo cerrar la sesi\xF3n."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202890
+    m_Localized: Cuenta de Google vinculada. Tu progreso se conserva.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202891
+    m_Localized: Entraste con tu cuenta de Google.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202892
+    m_Localized: "Sesi\xF3n cerrada. Juegas como invitado."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202893
+    m_Localized: "Tu sesi\xF3n caduc\xF3. Vuelve a iniciar con Google."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202894
+    m_Localized: Iniciar con Google
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202895
+    m_Localized: "Cerrar sesi\xF3n"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202896
+    m_Localized: Cancelar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202897
+    m_Localized: "Conectando\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202898
+    m_Localized: "Comprobando cuenta\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202899
+    m_Localized: 'Cuenta: invitado'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202900
+    m_Localized: 'Cuenta: Google'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9947767150202901
+    m_Localized: "Contin\xFAa en el navegador\u2026"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

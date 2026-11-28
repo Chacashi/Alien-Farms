@@ -130,6 +130,31 @@ namespace AlienFarms.UI
         public const string VoiceLabelMuteRival = "voice.label.mute_rival";
         public const string VoiceLabelRivalMuted = "voice.label.rival_muted";
 
+        // Account (Google login)
+        public const string AccountErrorNotConfigured = AccountErrorKeys.NotConfigured;
+        public const string AccountErrorBusy = AccountErrorKeys.Busy;
+        public const string AccountErrorBrowserFailed = AccountErrorKeys.BrowserFailed;
+        public const string AccountErrorTimeout = AccountErrorKeys.Timeout;
+        public const string AccountErrorDenied = AccountErrorKeys.Denied;
+        public const string AccountErrorGoogleFailed = AccountErrorKeys.GoogleFailed;
+        public const string AccountErrorTokenRejected = AccountErrorKeys.TokenRejected;
+        public const string AccountErrorProviderNotConfigured = AccountErrorKeys.ProviderNotConfigured;
+        public const string AccountErrorOtherGoogleLinked = AccountErrorKeys.OtherGoogleLinked;
+        public const string AccountErrorSwitchFailed = AccountErrorKeys.SwitchFailed;
+        public const string AccountErrorSignOutFailed = AccountErrorKeys.SignOutFailed;
+        public const string AccountInfoLinked = AccountErrorKeys.Linked;
+        public const string AccountInfoSwitched = AccountErrorKeys.Switched;
+        public const string AccountInfoSignedOut = AccountErrorKeys.SignedOut;
+        public const string AccountInfoSessionExpired = AccountErrorKeys.SessionExpired;
+        public const string AccountLabelSignInGoogle = "account.label.sign_in_google";
+        public const string AccountLabelSignOut = "account.label.sign_out";
+        public const string AccountLabelCancel = "account.label.cancel";
+        public const string AccountLabelWorking = "account.label.working";
+        public const string AccountLabelChecking = "account.label.checking";
+        public const string AccountStatusGuest = "account.status.guest";
+        public const string AccountStatusGoogle = "account.status.google";
+        public const string AccountStatusWaitingBrowser = "account.status.waiting_browser";
+
         // UI table: Friends and session invitations (S14).
         public const string FriendsErrorSelf = FriendsErrorKeys.Self;
         public const string FriendsErrorAlreadyFriends = FriendsErrorKeys.AlreadyFriends;
