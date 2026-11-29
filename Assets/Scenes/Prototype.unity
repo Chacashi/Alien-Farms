@@ -1787,6 +1787,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _match: {fileID: 1011480437}
   _obstacles: {fileID: 2132848145}
+  _rulesBootstrap: {fileID: 669310183}
 --- !u!114 &338905660
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4217,6 +4218,55 @@ Transform:
   - {fileID: 7063813}
   - {fileID: 1184459779}
   m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &669310182
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 669310184}
+  - component: {fileID: 669310183}
+  m_Layer: 0
+  m_Name: MatchRules
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &669310183
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 669310182}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: def2abe63f6271b49912778a7f9ee8fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AlienFarms.Runtime::AlienFarms.Match.MatchRulesBootstrap
+  _session: {fileID: 11400000, guid: bacc8b976cfcbbf4397203a3b15af683, type: 2}
+  _catalog: {fileID: 11400000, guid: e26f705e78cf9934da2a5fffcf6cda8b, type: 2}
+  _match: {fileID: 1011480437}
+  _obstacles: {fileID: 2132848145}
+  _bombs: {fileID: 617870294}
+--- !u!4 &669310184
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 669310182}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1278694690}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &704333483
 GameObject:
@@ -8409,6 +8459,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1245735767}
+  - {fileID: 669310184}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1291588948
