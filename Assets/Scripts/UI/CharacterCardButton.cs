@@ -30,6 +30,8 @@ namespace AlienFarms.UI
 
         public CharacterDefinition Character => _card != null ? _card.Character : null;
 
+        public Button Selectable => _button;
+
         public bool Interactable
         {
             get => _button != null && _button.interactable;

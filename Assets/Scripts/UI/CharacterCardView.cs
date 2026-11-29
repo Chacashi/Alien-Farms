@@ -81,13 +81,13 @@ namespace AlienFarms.UI
         }
 
         /// <summary>Shows who hovers this card and who locked it (None = free).</summary>
-        public void Render(bool hoverP1, bool hoverP2, PlayerId lockedBy)
+        public void Render(bool hoverP1, bool hoverP2, PlayerId lockedBy, bool showReadyStamp = true)
         {
             bool locked = lockedBy != PlayerId.None;
             SetActive(_cursorP1, hoverP1);
             SetActive(_cursorP2, hoverP2);
             SetActive(_lockedOverlay, locked);
-            SetActive(_readyStamp, locked);
+            SetActive(_readyStamp, locked && showReadyStamp);
 
             bool ownerChanged = lockedBy != _renderedLockedBy;
             _renderedLockedBy = lockedBy;

@@ -47,7 +47,9 @@ namespace AlienFarms.Menu
         private int _dirtyFrame;
         private int _hoverIndex = NoHover;
         private bool _isActive;
-        private bool _wantsJoin;
+        private OnlineHubIntent _intent;
+        private OnlineHubIntent _joinReturn;
+        private bool _resetCreateForm;
         private ProfileScreenMode _requestedProfile;
         private bool _returnToTitleAfterProfile;
         private bool _dirty;
@@ -83,7 +85,7 @@ namespace AlienFarms.Menu
 
         private ProfileLoadState ProfileLoad => OwnsProfile ? _profile.LoadState : ProfileLoadState.Unavailable;
 
-        private OnlineScreen CurrentScreen => OnlineMenuRules.Resolve(Status, LobbyPhase, _wantsJoin,
+        private OnlineScreen CurrentScreen => OnlineMenuRules.Resolve(Status, LobbyPhase, _intent,
             _requestedProfile, NeedsFirstRun, ProfileLoad);
 
         public bool IsProfileCurrent => _isActive && CurrentScreen == OnlineScreen.Profile;
@@ -122,6 +124,17 @@ namespace AlienFarms.Menu
                 _view.CardClicked += HandleCardClicked;
                 _view.CardSelected += HandleCardSelected;
                 _view.CodeSubmitted += HandleCodeSubmitted;
+                _view.KickRequested += Kick;
+                if (_view.Browser != null)
+                {
+                    _view.Browser.JoinRequested += JoinById;
+                    _view.Browser.Changed += MarkDirty;
+                }
+
+                if (_view.RoomConfig != null)
+                {
+                    _view.RoomConfig.ConfigRequested += ConfigureRoom;
+                }
             }
 
             // Changes may have happened while disabled (or before this scene loaded): rebuild everything.
@@ -161,6 +174,17 @@ namespace AlienFarms.Menu
                 _view.CardClicked -= HandleCardClicked;
                 _view.CardSelected -= HandleCardSelected;
                 _view.CodeSubmitted -= HandleCodeSubmitted;
+                _view.KickRequested -= Kick;
+                if (_view.Browser != null)
+                {
+                    _view.Browser.JoinRequested -= JoinById;
+                    _view.Browser.Changed -= MarkDirty;
+                }
+
+                if (_view.RoomConfig != null)
+                {
+                    _view.RoomConfig.ConfigRequested -= ConfigureRoom;
+                }
             }
         }
 
@@ -187,7 +211,7 @@ namespace AlienFarms.Menu
             if (!_isActive)
             {
                 _isActive = true;
-                _wantsJoin = false;
+                _intent = OnlineHubIntent.Hub;
                 _hoverIndex = NoHover;
                 if (_view != null)
                 {
@@ -250,8 +274,8 @@ namespace AlienFarms.Menu
         }
 
         /// <summary>
-        /// Owner's Cancel: Join -> hub; Room -> release the pick, or focus Leave without one; Hub -> exit to the title;
-        /// Busy -> cancel the pending create / join (or leave the panel while signing in). False when ignored.
+        /// Owner's Cancel backs out of hub screens, dismisses Kick, clears Ready, releases a pick or focuses Leave.
+        /// In Busy it cancels the pending operation or leaves the panel if possible.
         /// </summary>
         public bool HandleCancel()
         {
@@ -263,10 +287,21 @@ namespace AlienFarms.Menu
             switch (CurrentScreen)
             {
                 case OnlineScreen.Join:
+                case OnlineScreen.Browse:
+                case OnlineScreen.Create:
                     Back();
                     return true;
                 case OnlineScreen.Room:
-                    if (HasLocalCharacter())
+                    if (_view != null && _view.CancelKickConfirmation())
+                    {
+                        return true;
+                    }
+
+                    if (!IsHost && TryGetLocalSeat(out OnlineLobbySeat seat) && seat.IsReady)
+                    {
+                        ToggleReady();
+                    }
+                    else if (HasLocalCharacter())
                     {
                         _lobby.RequestCharacter(OnlineLobbyChannel.ReleaseCharacter);
                     }
@@ -307,7 +342,7 @@ namespace AlienFarms.Menu
 
             _requestedProfile = ProfileScreenMode.Edit;
             _returnToTitleAfterProfile = returnToTitle;
-            _wantsJoin = false;
+            _intent = OnlineHubIntent.Hub;
             if (!returnToTitle && _session != null)
             {
                 _session.ClearError();
@@ -334,8 +369,14 @@ namespace AlienFarms.Menu
             }
         }
 
-        /// <summary>Hub 'Create room'. Signed out (sign-in failed): retries the sign-in instead.</summary>
-        public void CreateRoom()
+        // Keeps the existing prefab event functional until BTN_Create is rewired.
+        public void CreateRoom() => OpenCreate();
+
+        public void OpenBrowse() => OpenHubScreen(OnlineHubIntent.Browse);
+
+        public void OpenCreate() => OpenHubScreen(OnlineHubIntent.Create);
+
+        private void OpenHubScreen(OnlineHubIntent intent)
         {
             if (!_isActive || _session == null || CurrentScreen != OnlineScreen.Hub)
             {
@@ -350,7 +391,55 @@ namespace AlienFarms.Menu
                 return;
             }
 
-            _session.RequestCreate();
+            if (Status == OnlineSessionStatus.Ready)
+            {
+                _intent = intent;
+                _resetCreateForm = intent == OnlineHubIntent.Create;
+                MarkDirty();
+            }
+        }
+
+        public void ConfirmCreate()
+        {
+            if (_isActive && CurrentScreen == OnlineScreen.Create && _view != null && _view.CreateRoom != null)
+            {
+                _session?.RequestCreate(_view.CreateRoom.Options);
+            }
+        }
+
+        private void JoinById(string sessionId)
+        {
+            if (_isActive && CurrentScreen == OnlineScreen.Browse)
+            {
+                _session?.RequestJoinById(sessionId);
+            }
+        }
+
+        private void ConfigureRoom(int mapIndex, int modeIndex)
+        {
+            if (_isActive && IsHost && CurrentScreen == OnlineScreen.Room && LobbyPhase == OnlineLobbyPhase.Open)
+            {
+                _lobby.RequestConfig(mapIndex, modeIndex);
+            }
+        }
+
+        public void ToggleReady()
+        {
+            if (_isActive && CurrentScreen == OnlineScreen.Room && LobbyPhase == OnlineLobbyPhase.Open
+                && !IsHost && TryGetLocalSeat(out OnlineLobbySeat seat) && seat.HasCharacter)
+            {
+                _lobby.RequestReady(!seat.IsReady);
+            }
+        }
+
+        public void Kick(PlayerId id)
+        {
+            if (_isActive && CurrentScreen == OnlineScreen.Room && _lobby != null
+                && _lobby.TryGetSeat(id, out OnlineLobbySeat seat)
+                && OnlineMenuRules.CanKick(LobbyPhase, IsHost, true, seat))
+            {
+                _lobby.RequestKick(id);
+            }
         }
 
         /// <summary>
@@ -378,12 +467,14 @@ namespace AlienFarms.Menu
         /// <summary>Hub 'Join room': opens the code screen.</summary>
         public void OpenJoin()
         {
-            if (!_isActive || CurrentScreen != OnlineScreen.Hub)
+            OnlineScreen screen = CurrentScreen;
+            if (!_isActive || (screen != OnlineScreen.Hub && screen != OnlineScreen.Browse))
             {
                 return;
             }
 
-            _wantsJoin = true;
+            _joinReturn = screen == OnlineScreen.Browse ? OnlineHubIntent.Browse : OnlineHubIntent.Hub;
+            _intent = OnlineHubIntent.Join;
             if (_session != null)
             {
                 _session.ClearError();
@@ -414,7 +505,10 @@ namespace AlienFarms.Menu
         {
             if (_isActive && _session != null)
             {
-                _session.RequestLeave();
+                if (_session.RequestLeave() && _lobby != null && _lobby.ReadyResetNotice)
+                {
+                    _lobby.ClearReadyResetNotice();
+                }
             }
         }
 
@@ -436,14 +530,15 @@ namespace AlienFarms.Menu
             }
 
             OnlineScreen screen = CurrentScreen;
-            if ((screen == OnlineScreen.Join || screen == OnlineScreen.Hub) && _session != null)
+            if ((screen == OnlineScreen.Join || screen == OnlineScreen.Hub || screen == OnlineScreen.Browse
+                || screen == OnlineScreen.Create) && _session != null)
             {
                 _session.ClearError();
             }
 
-            if (screen == OnlineScreen.Join)
+            if (screen == OnlineScreen.Join || screen == OnlineScreen.Browse || screen == OnlineScreen.Create)
             {
-                _wantsJoin = false;
+                _intent = screen == OnlineScreen.Join ? _joinReturn : OnlineHubIntent.Hub;
                 MarkDirty();
             }
             else if (screen == OnlineScreen.Hub)
@@ -483,7 +578,7 @@ namespace AlienFarms.Menu
             }
 
             // A cancelled join lands on the hub, not back on the code screen.
-            _wantsJoin = OnlineMenuRules.WantsJoinAfterCancelBusy(status, _wantsJoin, profileLoad);
+            _intent = OnlineHubIntent.Hub;
             MarkDirty();
             return true;
         }
@@ -604,7 +699,7 @@ namespace AlienFarms.Menu
             if (status == OnlineSessionStatus.InSession)
             {
                 // Reached the room: the next time the hub shows, it is the hub (not the code screen).
-                _wantsJoin = false;
+                _intent = OnlineHubIntent.Hub;
                 _requestedProfile = ProfileScreenMode.None;
                 _returnToTitleAfterProfile = false;
             }
@@ -628,9 +723,10 @@ namespace AlienFarms.Menu
             }
             else
             {
-                _wantsJoin = false;
+                _intent = OnlineHubIntent.Hub;
             }
 
+            bool screenChanged = !_hasShownScreen || screen != _shownScreen;
             _view.ShowScreen(screen);
             _view.ShowError(screen == OnlineScreen.Profile ? null : GetErrorKey(screen));
             if (screen != OnlineScreen.Hub)
@@ -654,18 +750,31 @@ namespace AlienFarms.Menu
                 case OnlineScreen.Busy:
                     _view.SetBusy(OnlineMenuRules.BusyKey(status, phase, ProfileLoad), OnlineMenuRules.CanCancelBusy(status, ProfileLoad));
                     break;
+                case OnlineScreen.Browse:
+                    _view.Browser?.Render();
+                    break;
+                case OnlineScreen.Create:
+                    if (_resetCreateForm && _view.CreateRoom != null)
+                    {
+                        string nickname = ProfileLoad == ProfileLoadState.Loaded
+                            ? _profile.Profile.Nickname : UgsPlayerNameRules.BaseOf(_session?.LocalPlayerName);
+                        _view.CreateRoom.ResetForm(nickname);
+                        _resetCreateForm = false;
+                    }
+
+                    break;
                 case OnlineScreen.Room:
                     readOnly = RenderRoom(phase, out locked, out canStart);
                     break;
             }
 
-            bool screenChanged = !_hasShownScreen || screen != _shownScreen;
             bool roleChanged = screen == OnlineScreen.Room && (readOnly != _shownReadOnly || locked != _shownLocked);
             if (screenChanged || roleChanged || _focusPending)
             {
                 ApplyFocus(screen, readOnly, locked, canStart, screenChanged || roleChanged);
             }
-            else if ((screen == OnlineScreen.Room && ShouldMoveRoomFocus(locked, canStart))
+            else if ((screen == OnlineScreen.Room && ShouldMoveRoomFocus(canStart))
+                || (screen == OnlineScreen.Browse && SelectionUnavailable())
                 || (screen == OnlineScreen.Profile && ShouldMoveProfileFocus()))
             {
                 // The focused control stopped being usable: pick the default again.
@@ -679,7 +788,7 @@ namespace AlienFarms.Menu
         /// True when the owner's focus sits on a Selectable that is no longer interactable, or when Start just became
         /// available for a locked host still waiting on Leave. Only runs on channel changes (never per frame).
         /// </summary>
-        private bool ShouldMoveRoomFocus(bool locked, bool canStart)
+        private bool ShouldMoveRoomFocus(bool canStart)
         {
             GameObject selected = _owner != null ? _owner.CurrentSelection : null;
             if (selected == null)
@@ -687,12 +796,24 @@ namespace AlienFarms.Menu
                 return false;
             }
 
-            if (selected.TryGetComponent(out Selectable selectable) && !selectable.IsInteractable())
+            if (!selected.activeInHierarchy || (selected.TryGetComponent(out Selectable selectable) && !selectable.IsInteractable()))
             {
                 return true;
             }
 
-            return locked && canStart && !_shownCanStart && IsHost && selected == _view.LeaveSelectable;
+            return canStart && !_shownCanStart && IsHost && selected == _view.LeaveSelectable;
+        }
+
+        private bool SelectionUnavailable()
+        {
+            if (_owner == null)
+            {
+                return false;
+            }
+
+            GameObject selected = _owner.CurrentSelection;
+            return selected == null || !selected.activeInHierarchy
+                || (selected.TryGetComponent(out Selectable control) && !control.IsInteractable());
         }
 
         private bool ShouldMoveProfileFocus()
@@ -722,21 +843,17 @@ namespace AlienFarms.Menu
             {
                 target = _focusOverride;
             }
-            else if (screen == OnlineScreen.Room && readOnly)
-            {
-                target = _view.LeaveSelectable;
-            }
-            else if (screen == OnlineScreen.Room && locked)
-            {
-                // Picked = ready: the cards are locked, the host waits on Start (once usable) and the guest on Leave.
-                GameObject start = IsHost && canStart ? _view.StartSelectable : null;
-                target = start != null ? start : _view.LeaveSelectable;
-            }
             else if (screen == OnlineScreen.Room)
             {
-                // First card the other player has not taken; all taken -> Leave.
                 GameObject card = _view.GetFirstFreeCard();
-                target = card != null ? card : _view.LeaveSelectable;
+                GameObject ready = _view.ReadySelectable;
+                target = OnlineMenuRules.RoomFocusTarget(readOnly, locked, card != null, ready != null, canStart) switch
+                {
+                    OnlineRoomFocusTarget.Card => card,
+                    OnlineRoomFocusTarget.Ready => ready,
+                    OnlineRoomFocusTarget.Start => _view.StartSelectable,
+                    _ => _view.LeaveSelectable
+                };
             }
             else if (screen == OnlineScreen.Profile)
             {
@@ -763,7 +880,7 @@ namespace AlienFarms.Menu
 
         /// <summary>
         /// Renders cards, seats, code, start and hint. Returns true when the room is read-only here;
-        /// <paramref name="locked"/> is true when the local seat holds a pick (cards locked until it is released).
+        /// <paramref name="locked"/> is true while the guest is ready.
         /// </summary>
         private bool RenderRoom(OnlineLobbyPhase phase, out bool locked, out bool canStart)
         {
@@ -773,18 +890,17 @@ namespace AlienFarms.Menu
             bool localHasCharacter = seated && localSeat.HasCharacter;
             bool open = phase == OnlineLobbyPhase.Open;
 
-            // Picking is being ready: the cards stay locked until Cancel releases the pick (as in the local selection).
-            bool cardsOpen = seated && open && !localHasCharacter;
+            locked = seated && localSeat.IsReady;
+            bool cardsOpen = seated && open && !locked;
             int count = _roster != null ? _roster.Count : 0;
             for (int i = 0; i < count; i++)
             {
-                // Only the local cursor is known; a picked player shows its lock instead of a cursor (as locally).
-                bool hover = seated && !localHasCharacter && _hoverIndex == i;
-                PlayerId lockedBy = LockedBy(i);
+                bool hover = cardsOpen && _hoverIndex == i;
+                PlayerId pickedBy = PickedBy(i, out bool ready);
                 CharacterDefinition character = _roster.Get(i);
-                _view.RenderCard(character, hover && localId == PlayerId.Player1, hover && localId == PlayerId.Player2, lockedBy);
-                // A card taken by the other player is skipped by navigation; its lock still renders.
-                _view.SetCardInteractable(character, cardsOpen && lockedBy == PlayerId.None);
+                _view.RenderCard(character, hover && localId == PlayerId.Player1, hover && localId == PlayerId.Player2,
+                    pickedBy, ready);
+                _view.SetCardInteractable(character, cardsOpen && (pickedBy == PlayerId.None || pickedBy == localId));
             }
 
             bool p1Picked = RenderSeat(PlayerId.Player1);
@@ -796,10 +912,22 @@ namespace AlienFarms.Menu
             canStart = open && _lobby != null && _lobby.CanStart;
             _view.SetStart(isHost, canStart);
             int seatCount = _lobby != null ? _lobby.SeatCount : 0;
-            _view.SetHint(OnlineMenuRules.HintKey(phase, seatCount, allPicked, isHost));
+            int capacity = _session != null && _session.MaxPlayers > 0 ? _session.MaxPlayers : OnlineLobbyChannel.MaxSeats;
+            bool rivalReady = false;
+            for (int i = 0; i < seatCount; i++)
+            {
+                OnlineLobbySeat seat = _lobby.GetSeat(i);
+                rivalReady |= !seat.IsHost && seat.IsReady;
+            }
+
+            _view.SetRoomInfo(_session?.RoomName, _session != null && _session.IsPublic, seatCount, capacity,
+                !isHost && _lobby != null && _lobby.ReadyResetNotice);
+            _view.RoomConfig?.Render(_lobby != null ? _lobby.Config : default, seated && open && isHost);
+            _view.SetReady(OnlineMenuRules.ReadyButtonVisible(phase, isHost, seated), localHasCharacter, locked);
+            _view.SetHint(OnlineMenuRules.HintKey(phase, seatCount, allPicked, isHost, rivalReady, locked, capacity));
+            _view.RewireRoomNavigation();
 
             // Not seated yet: nothing to pick, focus goes to Leave.
-            locked = localHasCharacter;
             return !seated;
         }
 
@@ -815,12 +943,14 @@ namespace AlienFarms.Menu
                 character = _roster.Get(index);
             }
 
-            Sprite avatar = occupied && _avatars != null ? _avatars.GetSpriteOrDefault(GetSeatAvatarId(id)) : null;
-            _view.RenderSeat(id, seat, occupied, character, avatar);
+            OnlineParticipant participant = GetSeatParticipant(id);
+            Sprite avatar = occupied && _avatars != null ? _avatars.GetSpriteOrDefault(participant.AvatarId) : null;
+            _view.RenderSeat(id, seat, occupied, character, avatar, participant.UgsPlayerId,
+                OnlineMenuRules.CanKick(LobbyPhase, IsHost, occupied, seat));
             return occupied && seat.HasCharacter;
         }
 
-        private string GetSeatAvatarId(PlayerId seat)
+        private OnlineParticipant GetSeatParticipant(PlayerId seat)
         {
             int count = _session != null ? _session.ParticipantCount : 0;
             for (int i = 0; i < count; i++)
@@ -828,21 +958,23 @@ namespace AlienFarms.Menu
                 OnlineParticipant participant = _session.GetParticipant(i);
                 if (OnlineSeatRules.SeatOf(participant) == seat)
                 {
-                    return participant.AvatarId;
+                    return participant;
                 }
             }
 
-            return null;
+            return default;
         }
 
-        private PlayerId LockedBy(int characterIndex)
+        private PlayerId PickedBy(int characterIndex, out bool ready)
         {
+            ready = false;
             int count = _lobby != null ? _lobby.SeatCount : 0;
             for (int i = 0; i < count; i++)
             {
                 OnlineLobbySeat seat = _lobby.GetSeat(i);
                 if (seat.CharacterIndex == characterIndex)
                 {
+                    ready = seat.IsReady;
                     return seat.Id;
                 }
             }
@@ -850,11 +982,12 @@ namespace AlienFarms.Menu
             return PlayerId.None;
         }
 
-        private bool HasLocalCharacter()
+        private bool HasLocalCharacter() => TryGetLocalSeat(out OnlineLobbySeat seat) && seat.HasCharacter;
+
+        private bool TryGetLocalSeat(out OnlineLobbySeat seat)
         {
-            return _lobby != null
-                && _lobby.TryGetSeat(_lobby.LocalPlayerId, out OnlineLobbySeat seat)
-                && seat.HasCharacter;
+            seat = default;
+            return _lobby != null && _lobby.TryGetSeat(_lobby.LocalPlayerId, out seat);
         }
 
         private string GetErrorKey(OnlineScreen screen)

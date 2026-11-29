@@ -16,6 +16,17 @@ namespace AlienFarms.UI
 
         public event Action<int> Stepped;
 
+        public Selectable Selectable => _selectable;
+
+        public void RenderText(string text) => _valueLabel.SetText(text ?? string.Empty);
+
+        public void SetInteractable(bool interactable)
+        {
+            _selectable.interactable = interactable;
+            _previous.interactable = interactable;
+            _next.interactable = interactable;
+        }
+
         private void OnEnable()
         {
             _previous.onClick.AddListener(Previous);
@@ -39,9 +50,7 @@ namespace AlienFarms.UI
                 _valueLabel.SetText("—");
             }
 
-            _selectable.interactable = interactable;
-            _previous.interactable = interactable;
-            _next.interactable = interactable;
+            SetInteractable(interactable);
         }
 
         public void OnMove(AxisEventData eventData)

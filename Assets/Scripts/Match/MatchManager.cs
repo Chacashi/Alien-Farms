@@ -71,8 +71,14 @@ namespace AlienFarms.Match
         /// <summary>Configure the match before Start, or update the settings of a disabled replica.</summary>
         public void UseSettings(MatchSettings settings)
         {
-            if (settings == null || _started || _settings == settings)
+            if (settings == null || _settings == settings)
             {
+                return;
+            }
+
+            if (_started)
+            {
+                Debug.LogWarning($"[{nameof(MatchManager)}] Cannot change settings after authority started on '{name}'.", this);
                 return;
             }
 

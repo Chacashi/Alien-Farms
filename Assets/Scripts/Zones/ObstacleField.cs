@@ -54,11 +54,19 @@ namespace AlienFarms.Zones
 
         public SimulationRole Role => _role;
 
+        public ObstacleLayoutSettings Settings => _settings;
+
         /// <summary>Set the layout before the first roll, or rebuild the replica's variant lookup for the host layout.</summary>
         public void UseSettings(ObstacleLayoutSettings settings)
         {
-            if (settings == null || _settings == settings || (_initialized && _role != SimulationRole.Replica))
+            if (settings == null || _settings == settings)
             {
+                return;
+            }
+
+            if (_initialized && _role != SimulationRole.Replica)
+            {
+                Debug.LogWarning($"[{nameof(ObstacleField)}] Cannot change settings after authority initialized on '{name}'.", this);
                 return;
             }
 

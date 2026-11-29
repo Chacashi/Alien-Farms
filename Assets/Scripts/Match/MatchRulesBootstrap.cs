@@ -9,26 +9,29 @@ namespace AlienFarms.Match
     [DisallowMultipleComponent]
     public sealed class MatchRulesBootstrap : MonoBehaviour
     {
-        [SerializeField] private MatchSession _session;
-        [SerializeField] private LobbyConfigCatalog _catalog;
-        [SerializeField] private MatchManager _match;
-        [SerializeField] private ObstacleField _obstacles;
-        [SerializeField] private BombSpawner _bombs;
+        [Header("Rule selection")]
+        [SerializeField, Tooltip("Session carrying the online lobby's selected rules.")] private MatchSession _session;
+        [SerializeField, Tooltip("Catalog resolving the replicated map and mode indices.")] private LobbyConfigCatalog _catalog;
+
+        [Header("Gameplay targets")]
+        [SerializeField, Tooltip("Receives the selected mode's match settings.")] private MatchManager _match;
+        [SerializeField, Tooltip("Receives the selected map's obstacle layout.")] private ObstacleField _obstacles;
+        [SerializeField, Tooltip("Enables scheduled bomb spawns according to the selected mode.")] private BombSpawner _bombs;
 
         private (int Map, int Mode)? _appliedRules;
 
         private void Awake()
         {
-            if (TryGetMatchRules(out int mapIndex, out int modeIndex))
+            if (_session != null && _session.TryGetMatchRules(out int mapIndex, out int modeIndex))
             {
                 ApplyRules(mapIndex, modeIndex);
             }
         }
 
-        public bool TryGetMatchRules(out int mapIndex, out int modeIndex)
+        public bool TryGetAppliedRules(out int mapIndex, out int modeIndex)
         {
-            mapIndex = modeIndex = 0;
-            return _session != null && _session.TryGetMatchRules(out mapIndex, out modeIndex);
+            (mapIndex, modeIndex) = _appliedRules.GetValueOrDefault();
+            return _appliedRules.HasValue;
         }
 
         /// <summary>Restores the host's selection when joining directly into gameplay.</summary>
@@ -66,8 +69,15 @@ namespace AlienFarms.Match
 
             _match.UseSettings(mode.Settings);
             _obstacles.UseSettings(map.Obstacles);
-            _bombs.SetSpawningEnabled(mode.BombsEnabled);
-            _appliedRules = (mapIndex, modeIndex);
+            if (_match.Settings == mode.Settings && _obstacles.Settings == map.Obstacles)
+            {
+                _bombs.SetSpawningEnabled(mode.BombsEnabled);
+                _appliedRules = (mapIndex, modeIndex);
+            }
+            else
+            {
+                _appliedRules = null;
+            }
         }
 
         private void OnValidate()

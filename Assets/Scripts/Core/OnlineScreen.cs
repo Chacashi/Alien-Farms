@@ -16,6 +16,8 @@ namespace AlienFarms.Core
         Busy = 3,
 
         /// <summary>Editing the local player profile.</summary>
-        Profile = 4
+        Profile = 4,
+        Browse = 5,
+        Create = 6
     }
 }

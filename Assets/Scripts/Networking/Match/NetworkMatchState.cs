@@ -239,7 +239,7 @@ namespace AlienFarms.Networking.Match
             MatchSettings settings = Settings;
             _roundDuration.Value = settings != null ? settings.MatchDuration : 0f;
             _matchRules.Value = _rulesBootstrap != null
-                && _rulesBootstrap.TryGetMatchRules(out int mapIndex, out int modeIndex)
+                && _rulesBootstrap.TryGetAppliedRules(out int mapIndex, out int modeIndex)
                 && (uint)mapIndex <= byte.MaxValue && (uint)modeIndex <= byte.MaxValue
                 ? new LobbyConfigState((byte)mapIndex, (byte)modeIndex, 1)
                 : default;

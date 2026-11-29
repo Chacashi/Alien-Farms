@@ -316,6 +316,7 @@ namespace AlienFarms.Networking.Diagnostics
 
             if (_session != null)
             {
+                _session.ClearMatchRules();
                 _session.SetMode(GameMode.Online);
             }
 

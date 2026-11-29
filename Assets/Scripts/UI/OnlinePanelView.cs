@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using UnityEngine.UI;
 using AlienFarms.Core;
 using AlienFarms.Data;
 using AlienFarms.Menu;
@@ -38,6 +40,12 @@ namespace AlienFarms.UI
         [SerializeField] private GameObject _joinRoot;
         [SerializeField] private GameObject _roomRoot;
         [SerializeField] private GameObject _profileRoot;
+        [SerializeField] private GameObject _browseRoot;
+        [SerializeField] private GameObject _createRoot;
+        [SerializeField] private GameObject _chatRoot;
+        [SerializeField] private LobbyBrowserView _browser;
+        [SerializeField] private CreateRoomView _createRoom;
+        [SerializeField] private RoomConfigView _roomConfig;
 
         [SerializeField, Tooltip("Busy overlay (blocks raycasts).")]
         private GameObject _busyRoot;
@@ -46,7 +54,7 @@ namespace AlienFarms.UI
         private GameObject _errorRoot;
 
         [Header("First selected per screen")]
-        [SerializeField, Tooltip("BTN_Create.")]
+        [SerializeField, Tooltip("BTN_Browse.")]
         private GameObject _hubFirst;
 
         [SerializeField, Tooltip("INP_Code.")]
@@ -106,6 +114,24 @@ namespace AlienFarms.UI
         [SerializeField, Tooltip("Object toggled to show / hide Start (the button itself or its container).")]
         private GameObject _startRoot;
 
+        [SerializeField] private Button _readyButton;
+        [SerializeField] private TMP_Text _readyLabel;
+        [SerializeField] private TMP_Text _roomName;
+        [SerializeField] private TMP_Text _visibility;
+        [SerializeField] private TMP_Text _capacity;
+        [SerializeField] private GameObject _readyResetNotice;
+
+        private OnlineTextBinding _readyText;
+        private OnlineTextBinding _visibilityText;
+        private OnlineTextBinding _capacityText;
+        private string _capacityFormat;
+        private int _seatCount;
+        private int _maxPlayers;
+        private Selectable _leaveControl;
+        private List<Selectable> _roomNavigation = new List<Selectable>();
+        private List<Selectable> _nextRoomNavigation = new List<Selectable>();
+        private int _roomCardCount;
+
         private LocalizedStringBinding _errorBinding;
         private LocalizedStringBinding _busyBinding;
         private LocalizedStringBinding _hintBinding;
@@ -127,6 +153,13 @@ namespace AlienFarms.UI
 
         /// <summary>The join code input was submitted (Enter / pad Submit while editing).</summary>
         public event Action CodeSubmitted;
+        public event Action<PlayerId> KickRequested;
+
+        public LobbyBrowserView Browser => _browser;
+        public CreateRoomView CreateRoom => _createRoom;
+        public RoomConfigView RoomConfig => _roomConfig;
+        public GameObject ReadySelectable => _readyButton != null && _readyButton.isActiveAndEnabled
+            && _readyButton.IsInteractable() ? _readyButton.gameObject : null;
 
         /// <summary>Text typed in the join code input (null without input).</summary>
         public string CodeText => _codeInput != null ? _codeInput.text : null;
@@ -142,6 +175,15 @@ namespace AlienFarms.UI
 
         private void Awake()
         {
+            _readyText = new OnlineTextBinding(LocalizationKeys.OnlineRoomReady, _readyLabel);
+            _visibilityText = new OnlineTextBinding(LocalizationKeys.OnlineCreatePublic, _visibility);
+            _capacityText = new OnlineTextBinding(LocalizationKeys.OnlineRoomCapacity, SetCapacityFormat);
+            if (_roomLeave != null)
+            {
+                _roomLeave.TryGetComponent(out _leaveControl);
+            }
+
+            SetActive(_chatRoot, false);
             _errorBinding = new LocalizedStringBinding(_errorEntry, RefreshError);
             _busyBinding = new LocalizedStringBinding(_busyEntry, RefreshBusy);
             _hintBinding = new LocalizedStringBinding(_hintEntry, RefreshHint);
@@ -153,6 +195,17 @@ namespace AlienFarms.UI
 
         private void OnEnable()
         {
+            _readyText.Enable();
+            _visibilityText.Enable();
+            _capacityText.Enable();
+            foreach (OnlineSeatView seat in _seats)
+            {
+                if (seat != null)
+                {
+                    seat.KickRequested += HandleKickRequested;
+                }
+            }
+
             _errorBinding.Enable();
             _busyBinding.Enable();
             _hintBinding.Enable();
@@ -174,6 +227,17 @@ namespace AlienFarms.UI
 
         private void OnDisable()
         {
+            _readyText.Disable();
+            _visibilityText.Disable();
+            _capacityText.Disable();
+            foreach (OnlineSeatView seat in _seats)
+            {
+                if (seat != null)
+                {
+                    seat.KickRequested -= HandleKickRequested;
+                }
+            }
+
             _errorBinding.Disable();
             _busyBinding.Disable();
             _hintBinding.Disable();
@@ -207,6 +271,8 @@ namespace AlienFarms.UI
             SetActive(_roomRoot, screen == OnlineScreen.Room);
             SetActive(_busyRoot, screen == OnlineScreen.Busy);
             SetActive(_profileRoot, screen == OnlineScreen.Profile);
+            SetActive(_browseRoot, screen == OnlineScreen.Browse);
+            SetActive(_createRoot, screen == OnlineScreen.Create);
         }
 
         /// <summary>Root the owner's event system is scoped to on <paramref name="screen"/>.</summary>
@@ -222,6 +288,10 @@ namespace AlienFarms.UI
                     return _busyRoot;
                 case OnlineScreen.Profile:
                     return _profileRoot;
+                case OnlineScreen.Browse:
+                    return _browseRoot;
+                case OnlineScreen.Create:
+                    return _createRoot;
                 default:
                     return _hubRoot;
             }
@@ -238,6 +308,10 @@ namespace AlienFarms.UI
                     return _roomFirst;
                 case OnlineScreen.Busy:
                     return _busyFirst;
+                case OnlineScreen.Browse:
+                    return _browser != null ? _browser.FirstSelected : null;
+                case OnlineScreen.Create:
+                    return _createRoom != null ? _createRoom.FirstSelected : null;
                 default:
                     return _hubFirst;
             }
@@ -331,26 +405,144 @@ namespace AlienFarms.UI
         // ---- Room ----
 
         /// <summary>Cursor badges and lock of the card showing <paramref name="character"/>.</summary>
-        public void RenderCard(CharacterDefinition character, bool hoverP1, bool hoverP2, PlayerId lockedBy)
+        public void RenderCard(CharacterDefinition character, bool hoverP1, bool hoverP2, PlayerId lockedBy, bool isReady)
         {
             for (int i = 0; i < _cards.Length; i++)
             {
                 if (_cards[i] != null && _cards[i].Character == character)
                 {
-                    _cards[i].Render(hoverP1, hoverP2, lockedBy);
+                    _cards[i].Render(hoverP1, hoverP2, lockedBy, isReady);
                 }
             }
         }
 
-        public void RenderSeat(PlayerId player, in OnlineLobbySeat seat, bool occupied, CharacterDefinition character, Sprite avatar)
+        public void RenderSeat(PlayerId player, in OnlineLobbySeat seat, bool occupied, CharacterDefinition character, Sprite avatar, string participantId, bool canKick)
         {
             for (int i = 0; i < _seats.Length; i++)
             {
                 if (_seats[i] != null && _seats[i].Player == player)
                 {
-                    _seats[i].Render(seat, occupied, character, avatar);
+                    _seats[i].Render(seat, occupied, character, avatar, participantId, canKick);
                 }
             }
+        }
+
+        public void SetRoomInfo(string roomName, bool isPublic, int seats, int capacity, bool readyReset)
+        {
+            if (_roomName != null)
+            {
+                _roomName.SetText(roomName ?? string.Empty);
+            }
+
+
+            _visibilityText.SetKey(isPublic ? LocalizationKeys.OnlineCreatePublic : LocalizationKeys.OnlineCreatePrivate);
+            _seatCount = seats;
+            _maxPlayers = capacity;
+            RefreshCapacity();
+            SetActive(_readyResetNotice, readyReset);
+        }
+
+        private void SetCapacityFormat(string format)
+        {
+            _capacityFormat = format;
+            RefreshCapacity();
+        }
+
+        private void RefreshCapacity()
+        {
+            if (_capacity != null && _capacityFormat != null)
+            {
+                _capacity.SetText(_capacityFormat, _seatCount, _maxPlayers);
+            }
+        }
+
+        public void SetReady(bool visible, bool interactable, bool isReady)
+        {
+            if (_readyButton != null)
+            {
+                SetActive(_readyButton.gameObject, visible);
+                _readyButton.interactable = interactable;
+            }
+
+            _readyText.SetKey(isReady ? LocalizationKeys.OnlineRoomUnready : LocalizationKeys.OnlineRoomReady);
+        }
+
+        public bool CancelKickConfirmation()
+        {
+            foreach (OnlineSeatView seat in _seats)
+            {
+                if (seat != null && seat.Kick != null && seat.Kick.ConsumeMenuCancel())
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void HandleKickRequested(PlayerId player) => KickRequested?.Invoke(player);
+
+        public void RewireRoomNavigation()
+        {
+            _nextRoomNavigation.Clear();
+            foreach (CharacterCardButton card in _cardButtons)
+            {
+                CollectRoomControl(card != null ? card.Selectable : null);
+            }
+
+            int cardCount = _nextRoomNavigation.Count;
+            if (_roomConfig != null)
+            {
+                CollectRoomControl(_roomConfig.MapSelectable);
+                CollectRoomControl(_roomConfig.ModeSelectable);
+            }
+
+            foreach (OnlineSeatView seat in _seats)
+            {
+                CollectRoomControl(seat != null && seat.Kick != null ? seat.Kick.Selectable : null);
+            }
+
+            CollectRoomControl(_startButton);
+            CollectRoomControl(_readyButton);
+            CollectRoomControl(_leaveControl);
+            if (_roomCardCount == cardCount && SameRoomNavigation())
+            {
+                return;
+            }
+
+            _roomCardCount = cardCount;
+            (_roomNavigation, _nextRoomNavigation) = (_nextRoomNavigation, _roomNavigation);
+            Selectable last = null;
+            for (int i = 0; i < _roomNavigation.Count; i++)
+            {
+                OnlineVerticalNavigation.Append(ref last, _roomNavigation[i], i > 0 && i < _roomCardCount);
+            }
+        }
+
+        private void CollectRoomControl(Selectable control)
+        {
+            if (OnlineVerticalNavigation.IsUsable(control))
+            {
+                _nextRoomNavigation.Add(control);
+            }
+        }
+
+        private bool SameRoomNavigation()
+        {
+            if (_roomNavigation.Count != _nextRoomNavigation.Count)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < _roomNavigation.Count; i++)
+            {
+                if (_roomNavigation[i] != _nextRoomNavigation[i])
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         public void SetStart(bool visible, bool interactable)
@@ -530,6 +722,13 @@ namespace AlienFarms.UI
             if (_hubJoinButton == null || _hubBackButton == null)
             {
                 Debug.LogWarning($"[{nameof(OnlinePanelView)}] Missing the hub Join or Back button on '{name}': their navigation does not follow BTN_Rejoin.", this);
+            }
+
+            if (_browseRoot == null || _createRoot == null || _chatRoot == null || _browser == null
+                || _createRoom == null || _roomConfig == null || _roomName == null || _visibility == null
+                || _capacity == null || _readyButton == null || _readyLabel == null || _readyResetNotice == null)
+            {
+                Debug.LogWarning($"[{nameof(OnlinePanelView)}] Missing lobby browser, create or room controls on '{name}'.", this);
             }
 
             if (_startButton == null)

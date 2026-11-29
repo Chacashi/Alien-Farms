@@ -97,6 +97,12 @@ namespace AlienFarms.Data
             return rules.HasValue;
         }
 
+        public void ClearMatchRules()
+        {
+            EnsureCurrent();
+            _matchRules = null;
+        }
+
         public void Clear()
         {
             _data.Clear();

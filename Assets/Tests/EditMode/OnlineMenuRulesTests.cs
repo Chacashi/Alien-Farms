@@ -12,6 +12,73 @@ namespace AlienFarms.Tests
         private const OnlineLobbyPhase Open = OnlineLobbyPhase.Open;
         private const OnlineLobbyPhase Starting = OnlineLobbyPhase.Starting;
 
+        [TestCase(OnlineHubIntent.Hub, OnlineScreen.Hub)]
+        [TestCase(OnlineHubIntent.Join, OnlineScreen.Join)]
+        [TestCase(OnlineHubIntent.Browse, OnlineScreen.Browse)]
+        [TestCase(OnlineHubIntent.Create, OnlineScreen.Create)]
+        public void Resolve_ReadyUsesHubIntent(OnlineHubIntent intent, OnlineScreen expected)
+        {
+            Assert.That(OnlineMenuRules.Resolve(OnlineSessionStatus.Ready, Unavailable, intent), Is.EqualTo(expected));
+        }
+
+        [TestCase(OnlineHubIntent.Browse)]
+        [TestCase(OnlineHubIntent.Create)]
+        public void Resolve_SessionAndProfileTakePrecedence(OnlineHubIntent intent)
+        {
+            Assert.That(OnlineMenuRules.Resolve(OnlineSessionStatus.SignedOut, Unavailable, intent),
+                Is.EqualTo(OnlineScreen.Hub));
+            Assert.That(OnlineMenuRules.Resolve(OnlineSessionStatus.Joining, Unavailable, intent),
+                Is.EqualTo(OnlineScreen.Busy));
+            Assert.That(OnlineMenuRules.Resolve(OnlineSessionStatus.InSession, Open, intent),
+                Is.EqualTo(OnlineScreen.Room));
+            Assert.That(OnlineMenuRules.Resolve(OnlineSessionStatus.Ready, Unavailable, intent, needsFirstRun: true),
+                Is.EqualTo(OnlineScreen.Profile));
+        }
+
+        [TestCase(Open, true, true, false, false, true)]
+        [TestCase(Open, false, true, false, false, false)]
+        [TestCase(Open, true, false, false, false, false)]
+        [TestCase(Open, true, true, true, false, false)]
+        [TestCase(Open, true, true, false, true, false)]
+        [TestCase(Starting, true, true, false, false, false)]
+        public void CanKick_RequiresHostAndOccupiedRemoteGuest(OnlineLobbyPhase phase, bool host, bool occupied,
+            bool localSeat, bool hostSeat, bool expected)
+        {
+            var seat = new OnlineLobbySeat(PlayerId.Player2, 0, null, localSeat, hostSeat);
+            Assert.That(OnlineMenuRules.CanKick(phase, host, occupied, seat), Is.EqualTo(expected));
+        }
+
+        [TestCase(Open, false, true, true)]
+        [TestCase(Open, true, true, false)]
+        [TestCase(Open, false, false, false)]
+        [TestCase(Starting, false, true, false)]
+        public void ReadyButtonVisible_RequiresSeatedGuestInOpenRoom(OnlineLobbyPhase phase, bool host,
+            bool seated, bool expected)
+        {
+            Assert.That(OnlineMenuRules.ReadyButtonVisible(phase, host, seated), Is.EqualTo(expected));
+        }
+
+        [TestCase(true, false, true, true, true, OnlineRoomFocusTarget.Leave)]
+        [TestCase(false, false, true, true, false, OnlineRoomFocusTarget.Card)]
+        [TestCase(false, true, false, true, false, OnlineRoomFocusTarget.Ready)]
+        [TestCase(false, false, false, true, false, OnlineRoomFocusTarget.Ready)]
+        [TestCase(false, false, false, false, true, OnlineRoomFocusTarget.Start)]
+        [TestCase(false, false, false, false, false, OnlineRoomFocusTarget.Leave)]
+        public void RoomFocusTarget_UsesAvailableRoomControls(bool readOnly, bool locked, bool card,
+            bool ready, bool start, OnlineRoomFocusTarget expected)
+        {
+            Assert.That(OnlineMenuRules.RoomFocusTarget(readOnly, locked, card, ready, start), Is.EqualTo(expected));
+        }
+
+        [TestCase(true, false, false, LocalizationKeys.OnlineRoomNeedReady)]
+        [TestCase(true, true, false, null)]
+        [TestCase(false, false, false, null)]
+        [TestCase(false, true, true, LocalizationKeys.OnlineRoomWaitingHost)]
+        public void HintKey_UsesExplicitReadyAfterBothPicks(bool host, bool rivalReady, bool localReady, string key)
+        {
+            Assert.That(OnlineMenuRules.HintKey(Open, 2, true, host, rivalReady, localReady), Is.EqualTo(key));
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void Resolve_LoadingProfileBlocksHubAndJoin(bool wantsJoin)

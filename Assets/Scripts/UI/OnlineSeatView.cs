@@ -39,12 +39,18 @@ namespace AlienFarms.UI
         [SerializeField, Tooltip("Badge shown when the seat belongs to this machine.")]
         private GameObject _youBadge;
 
+        [SerializeField] private GameObject _readyBadge;
+        [SerializeField] private KickConfirmButton _kick;
+
         private LocalizedStringBinding _labelBinding;
         private string _renderedName;
+        private string _participantId;
         private bool _hasRenderedName;
         private bool _usesLabel;
 
         public PlayerId Player => _player;
+        public KickConfirmButton Kick => _kick;
+        public event Action<PlayerId> KickRequested;
 
         private void Awake()
         {
@@ -54,22 +60,30 @@ namespace AlienFarms.UI
         private void OnEnable()
         {
             _labelBinding.Enable();
+            if (_kick != null)
+            {
+                _kick.Confirmed += ConfirmKick;
+            }
         }
 
         private void OnDisable()
         {
             _labelBinding.Disable();
+            if (_kick != null)
+            {
+                _kick.Confirmed -= ConfirmKick;
+            }
         }
 
         /// <summary>
         /// Shows <paramref name="seat"/> (ignored when not <paramref name="occupied"/>); <paramref name="character"/>
         /// (picked or hovered, may be null) tints the frame.
         /// </summary>
-        public void Render(in OnlineLobbySeat seat, bool occupied, CharacterDefinition character, Sprite avatar)
+        public void Render(in OnlineLobbySeat seat, bool occupied, CharacterDefinition character, Sprite avatar, string participantId, bool canKick)
         {
             PlayerSlotState state = !occupied
                 ? PlayerSlotState.Empty
-                : seat.HasCharacter ? PlayerSlotState.Ready : PlayerSlotState.Choosing;
+                : seat.IsReady ? PlayerSlotState.Ready : PlayerSlotState.Choosing;
             if (_status != null)
             {
                 _status.Render(state, character);
@@ -92,7 +106,20 @@ namespace AlienFarms.UI
 
             SetActive(_hostBadge, occupied && seat.IsHost);
             SetActive(_youBadge, occupied && seat.IsLocal);
+            SetActive(_readyBadge, occupied && seat.IsReady);
+            if (_kick != null)
+            {
+                if (_participantId != participantId)
+                {
+                    _kick.Cancel();
+                    _participantId = participantId;
+                }
+
+                SetActive(_kick.gameObject, canKick);
+            }
         }
+
+        private void ConfirmKick() => KickRequested?.Invoke(_player);
 
         private void SetName(string displayName)
         {
@@ -140,9 +167,10 @@ namespace AlienFarms.UI
                 Debug.LogWarning($"[{nameof(OnlineSeatView)}] Player is None on '{name}'.", this);
             }
 
-            if (_status == null || _name == null || _avatar == null || _hostBadge == null || _youBadge == null)
+            if (_status == null || _name == null || _avatar == null || _hostBadge == null || _youBadge == null
+                || _readyBadge == null || _kick == null)
             {
-                Debug.LogWarning($"[{nameof(OnlineSeatView)}] Missing status, name, avatar or badges on '{name}'.", this);
+                Debug.LogWarning($"[{nameof(OnlineSeatView)}] Missing status, name, avatar, badges or kick control on '{name}'.", this);
             }
             else if (_status.Player != _player)
             {
