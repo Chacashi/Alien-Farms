@@ -1047,6 +1047,10 @@ MonoBehaviour:
     m_Key: online.error.not_ready
     m_Metadata:
       m_Items: []
+  - m_Id: 10297519129743360
+    m_Key: online.browse.capacity
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

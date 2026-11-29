@@ -66,6 +66,7 @@ namespace AlienFarms.Editor
             new LocalizationSeedEntry(Ui, LocalizationKeys.OnlineBrowseLoading, "Buscando salas…", "Searching rooms…"),
             new LocalizationSeedEntry(Ui, LocalizationKeys.OnlineBrowseEmpty, "No hay salas abiertas. Crea una o actualiza.", "No open rooms. Create one or refresh."),
             new LocalizationSeedEntry(Ui, LocalizationKeys.OnlineBrowsePage, "Página {0}", "Page {0}"),
+            new LocalizationSeedEntry(Ui, LocalizationKeys.OnlineBrowseCapacity, "{0}/{1}", "{0}/{1}"),
             new LocalizationSeedEntry(Ui, LocalizationKeys.OnlineBrowsePrev, "Anterior", "Previous"),
             new LocalizationSeedEntry(Ui, LocalizationKeys.OnlineBrowseNext, "Siguiente", "Next"),
             new LocalizationSeedEntry(Ui, LocalizationKeys.OnlineBrowseFilterMap, "Mapa", "Map"),

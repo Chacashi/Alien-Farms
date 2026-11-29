@@ -66,6 +66,7 @@ namespace AlienFarms.UI
         public const string OnlineBrowseLoading = "online.browse.loading";
         public const string OnlineBrowseEmpty = "online.browse.empty";
         public const string OnlineBrowsePage = "online.browse.page";
+        public const string OnlineBrowseCapacity = "online.browse.capacity";
         public const string OnlineBrowsePrev = "online.browse.prev";
         public const string OnlineBrowseNext = "online.browse.next";
         public const string OnlineBrowseFilterMap = "online.browse.filter_map";

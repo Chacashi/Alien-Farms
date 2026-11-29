@@ -39,8 +39,8 @@ namespace AlienFarms.UI
         [SerializeField, Tooltip("Badge shown when the seat belongs to this machine.")]
         private GameObject _youBadge;
 
-        [SerializeField] private GameObject _readyBadge;
-        [SerializeField] private KickConfirmButton _kick;
+        [SerializeField, Tooltip("Badge shown when the player has marked themselves ready.")] private GameObject _readyBadge;
+        [SerializeField, Tooltip("Kick confirmation control shown to the host for this seat.")] private KickConfirmButton _kick;
 
         private LocalizedStringBinding _labelBinding;
         private string _renderedName;
@@ -83,7 +83,7 @@ namespace AlienFarms.UI
         {
             PlayerSlotState state = !occupied
                 ? PlayerSlotState.Empty
-                : seat.IsReady ? PlayerSlotState.Ready : PlayerSlotState.Choosing;
+                : (seat.IsReady || (seat.IsHost && seat.HasCharacter)) ? PlayerSlotState.Ready : PlayerSlotState.Choosing;
             if (_status != null)
             {
                 _status.Render(state, character);

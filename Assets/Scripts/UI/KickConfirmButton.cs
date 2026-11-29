@@ -7,10 +7,12 @@ using UnityEngine.UI;
 namespace AlienFarms.UI
 {
     [DisallowMultipleComponent]
+    [RequireComponent(typeof(Button))]
     public sealed class KickConfirmButton : MonoBehaviour, IDeselectHandler, ICancelHandler
     {
-        [SerializeField] private Button _button;
-        [SerializeField] private TMP_Text _label;
+        [Header("Confirmation Control")]
+        [SerializeField, Tooltip("Button on this GameObject that arms or confirms the kick.")] private Button _button;
+        [SerializeField, Tooltip("Label that displays the kick or confirm prompt.")] private TMP_Text _label;
 
         private readonly KickConfirmation _confirmation = new KickConfirmation();
         private OnlineTextBinding _text;

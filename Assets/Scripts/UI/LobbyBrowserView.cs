@@ -10,19 +10,23 @@ namespace AlienFarms.UI
     [DisallowMultipleComponent]
     public sealed class LobbyBrowserView : MonoBehaviour
     {
-        [SerializeField] private LobbyBrowserChannel _channel;
-        [SerializeField] private LobbyConfigCatalog _catalog;
-        [SerializeField] private StepperSelector _map;
-        [SerializeField] private StepperSelector _mode;
-        [SerializeField] private LobbyListingRowView[] _rows = new LobbyListingRowView[LobbyBrowserRules.PageSize];
-        [SerializeField] private TMP_Text _status;
-        [SerializeField] private Button _previous;
-        [SerializeField] private Button _next;
-        [SerializeField] private TMP_Text _page;
-        [SerializeField] private Button _refresh;
-        [SerializeField] private TMP_Text _refreshLabel;
-        [SerializeField] private Button _joinCode;
-        [SerializeField] private Button _back;
+        [Header("Data")]
+        [SerializeField, Tooltip("Channel that provides the current public lobby listings.")] private LobbyBrowserChannel _channel;
+        [SerializeField, Tooltip("Catalog used to populate filters and resolve listing names.")] private LobbyConfigCatalog _catalog;
+        [Header("Filters")]
+        [SerializeField, Tooltip("Selector that filters rooms by map.")] private StepperSelector _map;
+        [SerializeField, Tooltip("Selector that filters rooms by mode.")] private StepperSelector _mode;
+        [Header("Listings")]
+        [SerializeField, Tooltip("Reusable row views in display order, one per slot on a page.")] private LobbyListingRowView[] _rows = new LobbyListingRowView[LobbyBrowserRules.PageSize];
+        [SerializeField, Tooltip("Label for the loading or empty state.")] private TMP_Text _status;
+        [Header("Navigation")]
+        [SerializeField, Tooltip("Button that opens the previous page.")] private Button _previous;
+        [SerializeField, Tooltip("Button that opens the next page.")] private Button _next;
+        [SerializeField, Tooltip("Label for the current page number.")] private TMP_Text _page;
+        [SerializeField, Tooltip("Button that requests fresh listings.")] private Button _refresh;
+        [SerializeField, Tooltip("Refresh button label showing the cooldown when active.")] private TMP_Text _refreshLabel;
+        [SerializeField, Tooltip("Button that opens the join-by-code screen.")] private Button _joinCode;
+        [SerializeField, Tooltip("Button that returns to the online hub.")] private Button _back;
 
         private OnlineTextBinding _mapText;
         private OnlineTextBinding _modeText;

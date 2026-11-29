@@ -9,9 +9,10 @@ namespace AlienFarms.UI
     [DisallowMultipleComponent]
     public sealed class RoomConfigView : MonoBehaviour
     {
-        [SerializeField] private LobbyConfigCatalog _catalog;
-        [SerializeField] private StepperSelector _map;
-        [SerializeField] private StepperSelector _mode;
+        [Header("Room Configuration")]
+        [SerializeField, Tooltip("Catalog used to populate the map and mode selectors.")] private LobbyConfigCatalog _catalog;
+        [SerializeField, Tooltip("Selector the host uses to change the map.")] private StepperSelector _map;
+        [SerializeField, Tooltip("Selector the host uses to change the mode.")] private StepperSelector _mode;
 
         private OnlineLobbyConfig _config;
         private OnlineTextBinding _mapText;

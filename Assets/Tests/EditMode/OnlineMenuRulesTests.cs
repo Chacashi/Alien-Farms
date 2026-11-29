@@ -58,16 +58,18 @@ namespace AlienFarms.Tests
             Assert.That(OnlineMenuRules.ReadyButtonVisible(phase, host, seated), Is.EqualTo(expected));
         }
 
-        [TestCase(true, false, true, true, true, OnlineRoomFocusTarget.Leave)]
-        [TestCase(false, false, true, true, false, OnlineRoomFocusTarget.Card)]
-        [TestCase(false, true, false, true, false, OnlineRoomFocusTarget.Ready)]
-        [TestCase(false, false, false, true, false, OnlineRoomFocusTarget.Ready)]
-        [TestCase(false, false, false, false, true, OnlineRoomFocusTarget.Start)]
-        [TestCase(false, false, false, false, false, OnlineRoomFocusTarget.Leave)]
+        [TestCase(true, false, true, true, true, false, OnlineRoomFocusTarget.Leave)]
+        [TestCase(false, false, true, true, false, false, OnlineRoomFocusTarget.Card)]
+        [TestCase(false, true, false, true, false, false, OnlineRoomFocusTarget.Ready)]
+        [TestCase(false, false, false, true, false, false, OnlineRoomFocusTarget.Ready)]
+        [TestCase(false, false, false, false, true, false, OnlineRoomFocusTarget.Start)]
+        [TestCase(false, false, false, false, false, false, OnlineRoomFocusTarget.Leave)]
+        [TestCase(false, false, true, false, true, true, OnlineRoomFocusTarget.Start)]
         public void RoomFocusTarget_UsesAvailableRoomControls(bool readOnly, bool locked, bool card,
-            bool ready, bool start, OnlineRoomFocusTarget expected)
+            bool ready, bool start, bool localHasCharacter, OnlineRoomFocusTarget expected)
         {
-            Assert.That(OnlineMenuRules.RoomFocusTarget(readOnly, locked, card, ready, start), Is.EqualTo(expected));
+            Assert.That(OnlineMenuRules.RoomFocusTarget(readOnly, locked, card, ready, start, localHasCharacter),
+                Is.EqualTo(expected));
         }
 
         [TestCase(true, false, false, LocalizationKeys.OnlineRoomNeedReady)]
@@ -214,20 +216,6 @@ namespace AlienFarms.Tests
         public void CanCancelBusy_WhenReadyAndLoadingProfile()
         {
             Assert.That(OnlineMenuRules.CanCancelBusy(OnlineSessionStatus.Ready, ProfileLoadState.Loading), Is.True);
-            Assert.That(OnlineMenuRules.WantsJoinAfterCancelBusy(
-                OnlineSessionStatus.Ready, true, ProfileLoadState.Loading), Is.False);
-        }
-
-        [TestCase(OnlineSessionStatus.Joining, true, false)]
-        [TestCase(OnlineSessionStatus.Joining, false, false)]
-        [TestCase(OnlineSessionStatus.Creating, true, false)]
-        [TestCase(OnlineSessionStatus.SigningIn, true, false)]
-        [TestCase(OnlineSessionStatus.Ready, true, true)]
-        [TestCase(OnlineSessionStatus.SignedOut, true, true)]
-        [TestCase(OnlineSessionStatus.Ready, false, false)]
-        public void WantsJoinAfterCancelBusy_ClearsOnCancelledOperations(OnlineSessionStatus status, bool wantsJoin, bool expected)
-        {
-            Assert.That(OnlineMenuRules.WantsJoinAfterCancelBusy(status, wantsJoin), Is.EqualTo(expected));
         }
 
         [TestCase(false, false, false)]
@@ -244,14 +232,6 @@ namespace AlienFarms.Tests
         {
             // The NetworkRoot was torn down: signed in but out of the session.
             Assert.That(OnlineMenuRules.Resolve(OnlineSessionStatus.Ready, Unavailable, false), Is.EqualTo(OnlineScreen.Hub));
-        }
-
-        [Test]
-        public void CancelJoin_ReturnsToHub()
-        {
-            // Join screen -> Joining (busy) -> Cancel -> the service leaves back to Ready.
-            bool wantsJoin = OnlineMenuRules.WantsJoinAfterCancelBusy(OnlineSessionStatus.Joining, true);
-            Assert.That(OnlineMenuRules.Resolve(OnlineSessionStatus.Ready, Unavailable, wantsJoin), Is.EqualTo(OnlineScreen.Hub));
         }
 
         [TestCase(Unavailable, 2, true, true, LocalizationKeys.OnlineRoomSyncing)]

@@ -9,15 +9,17 @@ namespace AlienFarms.UI
     [DisallowMultipleComponent]
     public sealed class CreateRoomView : MonoBehaviour
     {
-        [SerializeField] private LobbyConfigCatalog _catalog;
-        [SerializeField] private TMP_InputField _roomName;
-        [SerializeField] private TMP_Text _namePlaceholder;
-        [SerializeField] private StepperSelector _visibility;
-        [SerializeField] private StepperSelector _maxPlayers;
-        [SerializeField] private StepperSelector _map;
-        [SerializeField] private StepperSelector _mode;
-        [SerializeField] private Button _confirm;
-        [SerializeField] private Button _back;
+        [Header("Room Form")]
+        [SerializeField, Tooltip("Catalog of available maps and modes.")] private LobbyConfigCatalog _catalog;
+        [SerializeField, Tooltip("Input for the room name.")] private TMP_InputField _roomName;
+        [SerializeField, Tooltip("Placeholder showing the suggested room name.")] private TMP_Text _namePlaceholder;
+        [SerializeField, Tooltip("Selector for public or private visibility.")] private StepperSelector _visibility;
+        [SerializeField, Tooltip("Selector for maximum room capacity.")] private StepperSelector _maxPlayers;
+        [SerializeField, Tooltip("Selector for the room map.")] private StepperSelector _map;
+        [SerializeField, Tooltip("Selector for the room mode.")] private StepperSelector _mode;
+        [Header("Actions")]
+        [SerializeField, Tooltip("Button that submits the room options.")] private Button _confirm;
+        [SerializeField, Tooltip("Button that returns to the online hub.")] private Button _back;
 
         private OnlineTextBinding _nameText;
         private OnlineTextBinding _visibilityText;

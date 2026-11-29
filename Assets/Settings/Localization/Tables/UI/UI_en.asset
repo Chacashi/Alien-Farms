@@ -1050,6 +1050,10 @@ MonoBehaviour:
     m_Localized: Everyone must be ready to start.
     m_Metadata:
       m_Items: []
+  - m_Id: 10297519129743360
+    m_Localized: '{0}/{1}'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

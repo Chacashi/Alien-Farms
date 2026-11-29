@@ -93,16 +93,6 @@ namespace AlienFarms.Menu
         }
 
         /// <summary>
-        /// Whether the join screen is still wanted after cancelling the busy <paramref name="status"/>: cancelling a join
-        /// (or any other pending operation) goes back to the hub, never to the code screen.
-        /// </summary>
-        public static bool WantsJoinAfterCancelBusy(OnlineSessionStatus status, bool wantsJoin,
-            ProfileLoadState profileLoad = ProfileLoadState.Unavailable)
-        {
-            return wantsJoin && !CanCancelBusy(status, profileLoad);
-        }
-
-        /// <summary>
         /// The hub shows 'Reconnect (n s)' while this machine holds a rejoin offer that has not expired at
         /// <paramref name="now"/> (same clock as <paramref name="expiresAt"/>: realtime since startup).
         /// </summary>
@@ -156,7 +146,7 @@ namespace AlienFarms.Menu
             phase == OnlineLobbyPhase.Open && !isHost && seated;
 
         public static OnlineRoomFocusTarget RoomFocusTarget(bool readOnly, bool locked, bool hasCard,
-            bool canReady, bool canStart)
+            bool canReady, bool canStart, bool localHasCharacter)
         {
             if (readOnly)
             {
@@ -166,6 +156,11 @@ namespace AlienFarms.Menu
             if (locked && canReady)
             {
                 return OnlineRoomFocusTarget.Ready;
+            }
+
+            if (canStart && localHasCharacter)
+            {
+                return OnlineRoomFocusTarget.Start;
             }
 
             if (hasCard)

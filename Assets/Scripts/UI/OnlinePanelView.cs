@@ -40,18 +40,19 @@ namespace AlienFarms.UI
         [SerializeField] private GameObject _joinRoot;
         [SerializeField] private GameObject _roomRoot;
         [SerializeField] private GameObject _profileRoot;
-        [SerializeField] private GameObject _browseRoot;
-        [SerializeField] private GameObject _createRoot;
-        [SerializeField] private GameObject _chatRoot;
-        [SerializeField] private LobbyBrowserView _browser;
-        [SerializeField] private CreateRoomView _createRoom;
-        [SerializeField] private RoomConfigView _roomConfig;
-
+        [SerializeField, Tooltip("Root of the public lobby browser screen.")] private GameObject _browseRoot;
+        [SerializeField, Tooltip("Root of the create-room form.")] private GameObject _createRoot;
+        [SerializeField, Tooltip("Root of the chat controls shown in the room.")] private GameObject _chatRoot;
         [SerializeField, Tooltip("Busy overlay (blocks raycasts).")]
         private GameObject _busyRoot;
 
         [SerializeField, Tooltip("Error banner, shown while there is an error.")]
         private GameObject _errorRoot;
+
+        [Header("Lobby Views")]
+        [SerializeField, Tooltip("View that renders the public lobby browser.")] private LobbyBrowserView _browser;
+        [SerializeField, Tooltip("View that renders the create-room form.")] private CreateRoomView _createRoom;
+        [SerializeField, Tooltip("View that renders the room map and mode controls.")] private RoomConfigView _roomConfig;
 
         [Header("First selected per screen")]
         [SerializeField, Tooltip("BTN_Browse.")]
@@ -114,12 +115,14 @@ namespace AlienFarms.UI
         [SerializeField, Tooltip("Object toggled to show / hide Start (the button itself or its container).")]
         private GameObject _startRoot;
 
-        [SerializeField] private Button _readyButton;
-        [SerializeField] private TMP_Text _readyLabel;
-        [SerializeField] private TMP_Text _roomName;
-        [SerializeField] private TMP_Text _visibility;
-        [SerializeField] private TMP_Text _capacity;
-        [SerializeField] private GameObject _readyResetNotice;
+        [Header("Guest Readiness")]
+        [SerializeField, Tooltip("Button the guest uses to toggle readiness.")] private Button _readyButton;
+        [SerializeField, Tooltip("Label of the readiness button.")] private TMP_Text _readyLabel;
+        [Header("Room Details")]
+        [SerializeField, Tooltip("Label for the current room name.")] private TMP_Text _roomName;
+        [SerializeField, Tooltip("Label for the public or private room setting.")] private TMP_Text _visibility;
+        [SerializeField, Tooltip("Label for occupied and total seats.")] private TMP_Text _capacity;
+        [SerializeField, Tooltip("Notice shown to the guest when a configuration change resets readiness.")] private GameObject _readyResetNotice;
 
         private OnlineTextBinding _readyText;
         private OnlineTextBinding _visibilityText;
