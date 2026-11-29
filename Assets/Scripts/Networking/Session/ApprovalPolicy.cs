@@ -23,9 +23,9 @@ namespace AlienFarms.Networking.Session
         public float ReconnectGraceSeconds { get; }
 
         /// <summary>Policy for the configured protocol, player seats and reconnection grace.</summary>
-        public static ApprovalPolicy From(NetworkSettings settings)
+        public static ApprovalPolicy From(NetworkSettings settings, int? sessionMaxPlayers = null)
         {
-            int seats = Math.Min(settings.MaxPlayers, ServerSlotDirectory.Capacity);
+            int seats = Math.Min(settings.MaxPlayers, sessionMaxPlayers ?? ServerSlotDirectory.Capacity);
             return new ApprovalPolicy(settings.ProtocolVersion, seats, settings.ReconnectGraceSeconds);
         }
     }

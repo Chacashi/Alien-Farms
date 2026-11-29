@@ -595,6 +595,18 @@ namespace AlienFarms.Tests
             Assert.That(legacyRequests, Is.EqualTo(1));
         }
 
+        [Test]
+        public void RequestCreate_WithoutLegacySubscriberUsesPublicDefaultsAndNickname()
+        {
+            MoveToReady();
+            _channel.SetDisplayName("Farmer");
+            OnlineRoomOptions received = default;
+            _channel.CreateWithOptionsRequested += value => received = value;
+
+            Assert.That(_channel.RequestCreate(), Is.True);
+            Assert.That(received, Is.EqualTo(OnlineRoomOptions.Default("Farmer")));
+        }
+
         [TestCase(null)]
         [TestCase("")]
         [TestCase("Room_1")]

@@ -50,6 +50,8 @@ namespace AlienFarms.Networking.Session
         [Header("Config")]
         [SerializeField, Tooltip("Session size (2 players).")]
         private NetworkSettings _settings;
+        [SerializeField, Tooltip("Map and mode catalog for session listings and room capacity.")]
+        private LobbyConfigCatalog _catalog;
 
         [Header("References")]
         [SerializeField, Tooltip("UnityTransport on this root (configured with the Relay allocation).")]
@@ -171,21 +173,61 @@ namespace AlienFarms.Networking.Session
 
         public void SetAvatarId(string avatarId) => _avatarId = AvatarIdRules.Normalize(avatarId);
 
-        /// <summary>Creates a private Relay session hosted by this machine. Never throws; cancellation returns a failure without error key.</summary>
-        internal Task<RelaySessionStart> CreateAsync(NetworkManager manager, CancellationToken cancellationToken)
+        internal OnlineRoomOptions NormalizeRoomOptions(in OnlineRoomOptions options)
         {
-            return StartAsync(manager, null, cancellationToken);
+            int capacity = NetworkSettings.SessionCapacity;
+            var range = _catalog != null ? _catalog.MaxPlayersRange(capacity) : (Min: 2, Max: capacity);
+            return new OnlineRoomOptions(options.RoomName, options.IsPublic,
+                Mathf.Clamp(options.MaxPlayers, range.Min, range.Max),
+                _catalog != null ? _catalog.ClampMap(options.MapIndex) : 0,
+                _catalog != null ? _catalog.ClampMode(options.ModeIndex) : 0);
         }
 
-        /// <summary>Joins the session with <paramref name="code"/>. Never throws; cancellation returns a failure without error key.</summary>
-        internal Task<RelaySessionStart> JoinAsync(NetworkManager manager, string code, CancellationToken cancellationToken)
+        internal Dictionary<string, SessionProperty> BuildListingProperties(in OnlineRoomOptions options) =>
+            SessionListingRules.BuildProperties(_settings.ProtocolVersion,
+                _catalog != null ? _catalog.GetMap(options.MapIndex)?.Id : null,
+                _catalog != null ? _catalog.GetMode(options.ModeIndex)?.Id : null, _displayName);
+
+        internal Task<RelaySessionStart> CreateAsync(NetworkManager manager, in OnlineRoomOptions options,
+            Dictionary<string, SessionProperty> properties, CancellationToken cancellationToken) =>
+            StartAsync(manager, SessionTarget.Create(options, properties), cancellationToken);
+
+        internal Task<RelaySessionStart> JoinAsync(NetworkManager manager, string code, CancellationToken cancellationToken) =>
+            string.IsNullOrEmpty(code)
+                ? Task.FromResult(RelaySessionStart.Failed(OnlineSessionErrorKeys.InvalidCode))
+                : StartAsync(manager, SessionTarget.Code(code), cancellationToken);
+
+        internal Task<RelaySessionStart> JoinByIdAsync(NetworkManager manager, string id, CancellationToken cancellationToken) =>
+            StartAsync(manager, SessionTarget.Id(id), cancellationToken);
+
+        internal async Task<bool> TryUpdateListingAsync(string map, string mode, string state)
         {
-            if (string.IsNullOrEmpty(code))
+            ISession session = Session;
+            if (session == null || !session.IsHost)
             {
-                return Task.FromResult(RelaySessionStart.Failed(OnlineSessionErrorKeys.InvalidCode));
+                return false;
             }
 
-            return StartAsync(manager, code, cancellationToken);
+            try
+            {
+                IHostSession host = session.AsHost();
+                foreach (var property in SessionListingRules.BuildMutableProperties(map, mode, state))
+                {
+                    host.SetProperty(property.Key, property.Value);
+                }
+
+                await host.SavePropertiesAsync();
+                return true;
+            }
+            catch (Exception exception)
+            {
+                if (ReferenceEquals(Session, session))
+                {
+                    Debug.LogWarning($"[{nameof(RelaySessionConnection)}] Could not publish the lobby listing: {exception.Message}", this);
+                }
+
+                return false;
+            }
         }
 
         /// <summary>Id of the current session (null when none): what a dropped client reconnects to.</summary>
@@ -281,7 +323,7 @@ namespace AlienFarms.Networking.Session
                 Debug.Log($"[{nameof(RelaySessionConnection)}] Reconnection to session {sessionId} failed ({reconnected.ErrorKey ?? "no network"}); joining again by code.");
 
                 // The lobby may still list this player: the reclaim path reconnects to that membership instead of failing.
-                return await JoinWithReclaimCoreAsync(manager, code, cancellationToken);
+                return await JoinWithReclaimCoreAsync(manager, SessionTarget.Code(code), cancellationToken);
             }
             finally
             {
@@ -332,7 +374,7 @@ namespace AlienFarms.Networking.Session
             }
             catch (Exception exception)
             {
-                return RelaySessionStart.Failed(Fail(exception, handler, true, cancellationToken));
+                return RelaySessionStart.Failed(Fail(exception, handler, true, cancellationToken), sessionId);
             }
 
             var start = RelaySessionStart.Succeeded(session, handler);
@@ -359,7 +401,7 @@ namespace AlienFarms.Networking.Session
 
                     Debug.LogWarning($"[{nameof(RelaySessionConnection)}] Reconnected to session {sessionId} but NGO did not connect (started: {handler.Started}); detaching it locally to join by code.");
                     await DetachAsync(start);
-                    return RelaySessionStart.Failed(key);
+                    return RelaySessionStart.Failed(key, sessionId);
                 }
 
                 await Task.Yield();
@@ -415,7 +457,8 @@ namespace AlienFarms.Networking.Session
 
         public async Task<bool> StartHostAsync(NetworkManager manager)
         {
-            return Complete(await CreateAsync(manager, CancellationToken.None));
+            var options = new OnlineRoomOptions(_displayName, false, NetworkSettings.SessionCapacity, 0, 0);
+            return Complete(await CreateAsync(manager, options, null, CancellationToken.None));
         }
 
         public async Task<bool> StartClientAsync(NetworkManager manager)
@@ -604,7 +647,7 @@ namespace AlienFarms.Networking.Session
             return start.IsSuccess;
         }
 
-        private async Task<RelaySessionStart> StartAsync(NetworkManager manager, string joinCode, CancellationToken cancellationToken)
+        private async Task<RelaySessionStart> StartAsync(NetworkManager manager, SessionTarget target, CancellationToken cancellationToken)
         {
             string invalidKey = Validate(manager);
             if (invalidKey != null)
@@ -616,9 +659,9 @@ namespace AlienFarms.Networking.Session
             _startsInFlight++;
             try
             {
-                return joinCode != null
-                    ? await JoinWithReclaimCoreAsync(manager, joinCode, cancellationToken)
-                    : await StartCoreAsync(manager, null, cancellationToken);
+                return target.Type == SessionTarget.Kind.Create
+                    ? await StartCoreAsync(manager, target, cancellationToken)
+                    : await JoinWithReclaimCoreAsync(manager, target, cancellationToken);
             }
             finally
             {
@@ -634,38 +677,41 @@ namespace AlienFarms.Networking.Session
             }
         }
 
-        // Join by code; refused as 'already in a session' (the lobby still lists this player), the held membership is
+        // Join by code or id; refused as 'already in a session' (the lobby still lists this player), the held membership is
         // reclaimed (see ReclaimMembershipAsync). Callers count the start in flight.
-        private async Task<RelaySessionStart> JoinWithReclaimCoreAsync(NetworkManager manager, string joinCode, CancellationToken cancellationToken)
+        private async Task<RelaySessionStart> JoinWithReclaimCoreAsync(NetworkManager manager, SessionTarget target, CancellationToken cancellationToken)
         {
-            RelaySessionStart start = await StartCoreAsync(manager, joinCode, cancellationToken);
+            RelaySessionStart start = await StartCoreAsync(manager, target, cancellationToken);
             if (start.ErrorKey != OnlineSessionErrorKeys.AlreadyInSession || cancellationToken.IsCancellationRequested)
             {
                 return start;
             }
 
-            RelaySessionStart reclaimed = await ReclaimMembershipAsync(manager, joinCode, cancellationToken);
+            RelaySessionStart reclaimed = await ReclaimMembershipAsync(manager, target, cancellationToken);
             return reclaimed ?? start;
         }
 
-        private async Task<RelaySessionStart> StartCoreAsync(NetworkManager manager, string joinCode, CancellationToken cancellationToken)
+        private Task<RelaySessionStart> StartCoreAsync(NetworkManager manager, in SessionTarget target, CancellationToken cancellationToken,
+            bool retrySessionType = true) =>
+            StartTargetAsync(manager, target, cancellationToken, retrySessionType);
+
+        private async Task<RelaySessionStart> StartTargetAsync(NetworkManager manager, SessionTarget target,
+            CancellationToken cancellationToken, bool retrySessionType)
         {
-            bool isJoin = joinCode != null;
+            bool isJoin = target.Type != SessionTarget.Kind.Create;
             bool retried = false;
             while (true)
             {
                 var handler = new NgoSessionNetworkHandler(manager, _transport, _connectTimeoutSeconds);
                 try
                 {
-                    ISession session;
-                    if (isJoin)
+                    IMultiplayerService service = MultiplayerService.Instance;
+                    ISession session = target.Type switch
                     {
-                        session = await MultiplayerService.Instance.JoinSessionByCodeAsync(joinCode, BuildJoinOptions(handler), cancellationToken);
-                    }
-                    else
-                    {
-                        session = await MultiplayerService.Instance.CreateSessionAsync(BuildCreateOptions(handler), cancellationToken);
-                    }
+                        SessionTarget.Kind.Id => await service.JoinSessionByIdAsync(target.Value, BuildJoinOptions(handler), cancellationToken),
+                        SessionTarget.Kind.Code => await service.JoinSessionByCodeAsync(target.Value, BuildJoinOptions(handler), cancellationToken),
+                        _ => await service.CreateSessionAsync(BuildCreateOptions(handler, target.Options, target.Properties), cancellationToken)
+                    };
 
                     return RelaySessionStart.Succeeded(session, handler);
                 }
@@ -674,7 +720,7 @@ namespace AlienFarms.Networking.Session
                     string key = Fail(exception, handler, isJoin, cancellationToken);
 
                     // A previous root's leave may still hold the session type, or the SDK kept an orphan: free it, retry once.
-                    if (key == OnlineSessionErrorKeys.AlreadyInSession && !retried && _alreadyInSessionRetrySeconds > 0f)
+                    if (key == OnlineSessionErrorKeys.AlreadyInSession && retrySessionType && !retried && _alreadyInSessionRetrySeconds > 0f)
                     {
                         retried = true;
                         if (await FreeSessionTypeAsync(cancellationToken) && manager != null && !manager.IsListening && !manager.ShutdownInProgress)
@@ -691,13 +737,10 @@ namespace AlienFarms.Networking.Session
             }
         }
 
-        // A join by code refused as 'already in a session' although nothing is registered locally: the lobby still lists
-        // this player (dropped without leaving while its membership is still active). With
-        // exactly one joined session, that session is identified first WITHOUT the network (a probe handler that never
-        // starts NGO), so another game's host never sees this client: the session of joinCode is then reconnected for
-        // real (ReconnectToSessionAsync starts the network); any other one is a stale membership, left before joining by
-        // code once more. Null keeps the original failure.
-        private async Task<RelaySessionStart> ReclaimMembershipAsync(NetworkManager manager, string joinCode, CancellationToken cancellationToken)
+        // The lobby may still list this player after a drop. An ID identifies the first membership directly;
+        // a code requires a probe without starting NGO. Reconnect to a matching room or leave a stale
+        // membership and retry the join. Null keeps the original failure.
+        private async Task<RelaySessionStart> ReclaimMembershipAsync(NetworkManager manager, SessionTarget target, CancellationToken cancellationToken)
         {
             List<string> joined;
             try
@@ -715,12 +758,18 @@ namespace AlienFarms.Networking.Session
                 return RelaySessionStart.Failed(null);
             }
 
-            if (joined == null || joined.Count != 1 || string.IsNullOrEmpty(joined[0]) || !Application.isPlaying)
+            if (joined == null || joined.Count == 0 || string.IsNullOrEmpty(joined[0]) || !Application.isPlaying ||
+                (target.Type == SessionTarget.Kind.Code && joined.Count != 1))
             {
                 return null;
             }
 
             string sessionId = joined[0];
+            if (target.Type == SessionTarget.Kind.Id && string.Equals(sessionId, target.Value, StringComparison.Ordinal))
+            {
+                return await ReconnectCoreAsync(manager, sessionId, cancellationToken);
+            }
+
             RelaySessionStart probe = await ProbeSessionAsync(manager, sessionId, cancellationToken);
             if (cancellationToken.IsCancellationRequested)
             {
@@ -736,7 +785,9 @@ namespace AlienFarms.Networking.Session
                 return null;
             }
 
-            MembershipMatch match = MembershipRules.Classify(probe.Session.Code, joinCode);
+            MembershipMatch match = target.Type == SessionTarget.Kind.Id
+                ? MembershipMatch.Other
+                : MembershipRules.Classify(probe.Session.Code, target.Value);
             if (match == MembershipMatch.Unknown)
             {
                 // Not identified: it may be this very session, so it is neither reconnected to nor left (leaving would
@@ -773,7 +824,7 @@ namespace AlienFarms.Networking.Session
             }
 
             // Other: whatever happens next, that membership is gone (the caller drops a rejoin offer for it).
-            Debug.LogWarning($"[{nameof(RelaySessionConnection)}] The joined session {sessionId} is not the one of code {joinCode}; leaving that stale membership and joining again.");
+            Debug.LogWarning($"[{nameof(RelaySessionConnection)}] The joined session {sessionId} does not match the requested room; leaving that stale membership and joining again.");
             await LeaveAsync(probe);
             if (cancellationToken.IsCancellationRequested)
             {
@@ -786,8 +837,9 @@ namespace AlienFarms.Networking.Session
                 return RelaySessionStart.Failed(key).WithLeftSession(sessionId);
             }
 
-            // Once: StartCoreAsync's own retry is the last one (no further reclaim).
-            RelaySessionStart joinedAgain = await StartCoreAsync(manager, joinCode, cancellationToken);
+            // Never reclaim again. Keep the existing SDK session-type retry for code joins.
+            RelaySessionStart joinedAgain = await StartCoreAsync(manager, target, cancellationToken,
+                retrySessionType: target.Type == SessionTarget.Kind.Code);
             return joinedAgain.WithLeftSession(sessionId);
         }
 
@@ -921,13 +973,17 @@ namespace AlienFarms.Networking.Session
             return key;
         }
 
-        private SessionOptions BuildCreateOptions(NgoSessionNetworkHandler handler)
+        private SessionOptions BuildCreateOptions(NgoSessionNetworkHandler handler, in OnlineRoomOptions requested,
+            Dictionary<string, SessionProperty> properties)
         {
+            OnlineRoomOptions room = NormalizeRoomOptions(requested);
             var options = new SessionOptions
             {
                 Type = SessionType,
-                MaxPlayers = _settings.MaxPlayers,
-                IsPrivate = true,
+                Name = SessionListingRules.SanitizeName(room.RoomName, _displayName),
+                MaxPlayers = room.MaxPlayers,
+                IsPrivate = !room.IsPublic,
+                SessionProperties = properties ?? new Dictionary<string, SessionProperty>(),
                 PlayerProperties = BuildPlayerProperties()
             };
 
@@ -968,6 +1024,11 @@ namespace AlienFarms.Networking.Session
             if (_transport == null)
             {
                 TryGetComponent(out _transport);
+            }
+
+            if (_catalog == null)
+            {
+                Debug.LogWarning($"[{nameof(RelaySessionConnection)}] Missing LobbyConfigCatalog on '{name}'.", this);
             }
 
             if (_settings == null)

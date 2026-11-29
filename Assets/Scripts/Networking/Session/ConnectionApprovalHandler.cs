@@ -256,7 +256,7 @@ namespace AlienFarms.Networking.Session
                 payload = payload.WithSanitizedName();
             }
 
-            ApprovalPolicy policy = ApprovalPolicy.From(_settings);
+            ApprovalPolicy policy = CreatePolicy();
             if (ApprovalRules.NeedsIdentity(parsed, payload, policy) && !IsBannedClient(clientId, payload))
             {
                 SessionMembership membership = CheckMembership(clientId, payload, false);
@@ -307,7 +307,7 @@ namespace AlienFarms.Networking.Session
 
                     if (IsBannedClient(clientId, payload))
                     {
-                        Respond(clientId, payload, response, Decide(clientId, true, payload, ApprovalPolicy.From(_settings)));
+                        Respond(clientId, payload, response, Decide(clientId, true, payload, CreatePolicy()));
                         return;
                     }
 
@@ -317,7 +317,7 @@ namespace AlienFarms.Networking.Session
                     {
                         ApprovalDecision decision = membership == SessionMembership.Rejected
                             ? ApprovalDecision.Reject(ApprovalRules.ReasonNotSessionMember)
-                            : Decide(clientId, true, payload, ApprovalPolicy.From(_settings));
+                            : Decide(clientId, true, payload, CreatePolicy());
                         Respond(clientId, payload, response, decision);
                         return;
                     }
@@ -355,6 +355,9 @@ namespace AlienFarms.Networking.Session
 
         private bool IsBannedClient(ulong clientId, in ConnectionPayload payload) =>
             clientId != NetworkManager.ServerClientId && IsBanned(payload.UgsPlayerId);
+
+        private ApprovalPolicy CreatePolicy() =>
+            ApprovalPolicy.From(_settings, _sessionConnection != null ? _sessionConnection.Session?.MaxPlayers : null);
 
         private ApprovalDecision Decide(ulong clientId, bool parsed, in ConnectionPayload payload, in ApprovalPolicy policy)
         {

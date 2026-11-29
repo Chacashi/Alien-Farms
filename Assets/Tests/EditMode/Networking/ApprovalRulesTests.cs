@@ -1,6 +1,8 @@
 using AlienFarms.Core;
+using AlienFarms.Data;
 using AlienFarms.Networking.Session;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace AlienFarms.Networking.Tests
 {
@@ -37,6 +39,46 @@ namespace AlienFarms.Networking.Tests
 
             Assert.That(decision.Approved, Is.False);
             Assert.That(decision.Reason, Is.EqualTo(DisconnectReasons.Kicked));
+        }
+
+        [TestCase(null, 2)]
+        [TestCase(4, 2)]
+        [TestCase(1, 1)]
+        public void Evaluate_SessionCapacityLimitsTheAvailableSeats(int? maxPlayers, int expectedSeats)
+        {
+            var settings = ScriptableObject.CreateInstance<NetworkSettings>();
+            try
+            {
+                ApprovalPolicy policy = ApprovalPolicy.From(settings, maxPlayers);
+                Assert.That(policy.PlayerSeats, Is.EqualTo(expectedSeats));
+                Assert.That(_slots.TryAssign(PlayerId.Player1, 0, Payload("Host", "host")), Is.True);
+                ApprovalDecision decision = ApprovalRules.Evaluate(true, Payload("Guest", "guest", policy.ProtocolVersion),
+                    policy, _slots.Seats, Now);
+
+                Assert.That(decision.Approved, Is.EqualTo(expectedSeats > 1));
+                if (expectedSeats == 1)
+                {
+                    Assert.That(decision.Reason, Is.EqualTo(ApprovalRules.ReasonRoomFull));
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(settings);
+            }
+        }
+
+        [Test]
+        public void Evaluate_ReservationOutsideSessionCapacityIsNotOffered()
+        {
+            ConnectionPayload payload = Payload("Guest", "guest");
+            Assert.That(_slots.TryAssign(PlayerId.Player2, 1, payload), Is.True);
+            Assert.That(_slots.MarkDisconnected(1, Now, out _), Is.True);
+
+            var policy = new ApprovalPolicy(Protocol, 1, Grace);
+            ApprovalDecision decision = ApprovalRules.Evaluate(true, payload, policy, _slots.Seats, Now + 1d);
+
+            Assert.That(decision.Approved, Is.False);
+            Assert.That(decision.Reason, Is.EqualTo(DisconnectReasons.RoomFull));
         }
 
         // ---------------------------------------------------------------- Protocol and payload

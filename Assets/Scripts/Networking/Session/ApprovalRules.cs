@@ -86,6 +86,7 @@ namespace AlienFarms.Networking.Session
                 return ApprovalDecision.Reject(DisconnectReasons.Kicked);
             }
 
+            int offered = Math.Min(policy.PlayerSeats, seats.Length);
             if (payload.HasUgsPlayerId)
             {
                 for (int i = 0; i < seats.Length; i++)
@@ -103,14 +104,13 @@ namespace AlienFarms.Networking.Session
 
                     if (!IsReservationExpired(seat, now, policy.ReconnectGraceSeconds))
                     {
-                        return ApprovalDecision.Reconnect(seat.Id);
+                        return i < offered ? ApprovalDecision.Reconnect(seat.Id) : ApprovalDecision.Reject(ReasonRoomFull);
                     }
 
                     // Grace over: the seat is free again, for this player as for anyone (below).
                 }
             }
 
-            int offered = Math.Min(policy.PlayerSeats, seats.Length);
             for (int i = 0; i < offered; i++)
             {
                 if (IsSeatFree(seats[i], now, policy.ReconnectGraceSeconds))

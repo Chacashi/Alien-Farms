@@ -36,6 +36,12 @@ namespace AlienFarms.Networking.Session
         [SerializeField, Tooltip("Channel the online menu talks to.")]
         private OnlineSessionChannel _channel;
 
+        [SerializeField, Tooltip("Lobby channel that receives the host's preferred configuration before spawning.")]
+        private OnlineLobbyChannel _lobbyChannel;
+
+        [SerializeField, Tooltip("Browser channel refreshed after a listed room becomes unavailable.")]
+        private LobbyBrowserChannel _browserChannel;
+
         [SerializeField, Tooltip("Optional: Mode is set to Online while in a session.")]
         private MatchSession _session;
 
@@ -156,7 +162,8 @@ namespace AlienFarms.Networking.Session
             }
 
             _channel.SignInRequested += HandleSignInRequested;
-            _channel.CreateRequested += HandleCreateRequested;
+            _channel.CreateWithOptionsRequested += HandleCreateWithOptionsRequested;
+            _channel.JoinByIdRequested += HandleJoinByIdRequested;
             _channel.JoinRequested += HandleJoinRequested;
             _channel.LeaveRequested += HandleLeaveRequested;
             _channel.RejoinRequested += HandleRejoinRequested;
@@ -186,7 +193,8 @@ namespace AlienFarms.Networking.Session
             if (_channel != null)
             {
                 _channel.SignInRequested -= HandleSignInRequested;
-                _channel.CreateRequested -= HandleCreateRequested;
+                _channel.CreateWithOptionsRequested -= HandleCreateWithOptionsRequested;
+                _channel.JoinByIdRequested -= HandleJoinByIdRequested;
                 _channel.JoinRequested -= HandleJoinRequested;
                 _channel.LeaveRequested -= HandleLeaveRequested;
                 _channel.RejoinRequested -= HandleRejoinRequested;
@@ -275,17 +283,42 @@ namespace AlienFarms.Networking.Session
             _channel.TrySetStatus(OnlineSessionStatus.SignedOut);
         }
 
-        private async void HandleCreateRequested()
+        private void HandleCreateWithOptionsRequested(OnlineRoomOptions options) => HandleCreateRequested(options);
+
+        private void HandleCreateRequested(in OnlineRoomOptions options) =>
+            _ = StartRoomAsync(SessionTarget.Create(options, null));
+
+        private void HandleJoinRequested(string code) => _ = StartRoomAsync(SessionTarget.Code(code));
+
+        private void HandleJoinByIdRequested(string id) => _ = StartRoomAsync(SessionTarget.Id(id));
+
+        private async Task StartRoomAsync(SessionTarget target)
         {
-            if (!BeginStart(OnlineSessionStatus.Creating, out int operation, out CancellationTokenSource cancellation))
+            bool asHost = target.Type == SessionTarget.Kind.Create;
+            if (!BeginStart(asHost ? OnlineSessionStatus.Creating : OnlineSessionStatus.Joining,
+                    out int operation, out CancellationTokenSource cancellation))
             {
                 return;
             }
 
             RelaySessionStart start;
+            OnlineRoomOptions room = default;
             try
             {
-                start = await _connection.CreateAsync(_manager, cancellation.Token);
+                if (asHost)
+                {
+                    room = _connection.NormalizeRoomOptions(target.Options);
+                    start = await _connection.CreateAsync(_manager, room,
+                        _connection.BuildListingProperties(room), cancellation.Token);
+                }
+                else if (target.Type == SessionTarget.Kind.Id)
+                {
+                    start = await _connection.JoinByIdAsync(_manager, target.Value, cancellation.Token);
+                }
+                else
+                {
+                    start = await _connection.JoinAsync(_manager, target.Value, cancellation.Token);
+                }
             }
             catch (Exception exception)
             {
@@ -293,30 +326,14 @@ namespace AlienFarms.Networking.Session
                 start = RelaySessionStart.Failed(OnlineSessionErrorKeys.ConnectionFailed);
             }
 
-            await CompleteStartAsync(operation, cancellation, start, true);
-        }
-
-        private async void HandleJoinRequested(string code)
-        {
-            if (!BeginStart(OnlineSessionStatus.Joining, out int operation, out CancellationTokenSource cancellation))
+            if (!asHost)
             {
-                return;
+                DropOfferForLeftSession(start);
             }
 
-            RelaySessionStart start;
-            try
-            {
-                start = await _connection.JoinAsync(_manager, code, cancellation.Token);
-            }
-            catch (Exception exception)
-            {
-                Debug.LogException(exception);
-                start = RelaySessionStart.Failed(OnlineSessionErrorKeys.ConnectionFailed);
-            }
-
-            DropOfferForLeftSession(start);
-
-            await CompleteStartAsync(operation, cancellation, start, false);
+            string targetId = target.Type == SessionTarget.Kind.Id ? target.Value : null;
+            await CompleteStartAsync(operation, cancellation, start, asHost, targetId, room,
+                refreshBrowserOnFailure: target.Type == SessionTarget.Kind.Id);
         }
 
         private async void HandleLeaveRequested()
@@ -455,18 +472,13 @@ namespace AlienFarms.Networking.Session
 
             DropOfferForLeftSession(start);
 
-            if (start.ErrorKey == OnlineSessionErrorKeys.Kicked)
-            {
-                _channel.MarkKickedFrom(sessionId);
-            }
-
             // A cancellation (null key) or a transient failure keeps the offer for another try while it lasts.
             if (!start.IsSuccess && start.ErrorKey != null && !RejoinOfferRules.KeepsOfferAfterFailure(start.ErrorKey))
             {
                 ClearRejoinOffer(anchor);
             }
 
-            await CompleteStartAsync(operation, cancellation, start, false);
+            await CompleteStartAsync(operation, cancellation, start, false, sessionId);
         }
 
         // The player left the online hub: no automatic rejoin may bring it back to the match.
@@ -640,7 +652,8 @@ namespace AlienFarms.Networking.Session
         }
 
         // Runs even when the root was destroyed meanwhile (this == null): a start that succeeded anyway is still left.
-        private async Task CompleteStartAsync(int operation, CancellationTokenSource cancellation, RelaySessionStart start, bool asHost)
+        private async Task CompleteStartAsync(int operation, CancellationTokenSource cancellation, RelaySessionStart start, bool asHost,
+            string targetId, OnlineRoomOptions room = default, bool refreshBrowserOnFailure = false)
         {
             // Still the start this service waits on (a Leave while starting keeps it; OnDisable / sign-out release it).
             bool isPending = _startCancellation == cancellation;
@@ -673,8 +686,19 @@ namespace AlienFarms.Networking.Session
                 // Mode first: the channel's listeners must already see Local when they see Ready (and a listener that
                 // throws must not leave the mode Online).
                 SetMode(GameMode.Local);
+                if (start.ErrorKey == OnlineSessionErrorKeys.Kicked)
+                {
+                    _channel.MarkKickedFrom(start.TargetSessionId ?? targetId);
+                }
+
                 _channel.SetError(start.ErrorKey ?? OnlineSessionErrorKeys.ConnectionFailed);
                 _channel.TrySetStatus(OnlineSessionStatus.Ready);
+                if (refreshBrowserOnFailure &&
+                    (start.ErrorKey == OnlineSessionErrorKeys.SessionFull || start.ErrorKey == OnlineSessionErrorKeys.SessionNotFound))
+                {
+                    _browserChannel?.RequestRefresh();
+                }
+
                 return;
             }
 
@@ -690,7 +714,15 @@ namespace AlienFarms.Networking.Session
                 SetMode(GameMode.Online);
                 SubscribeSession(session);
                 _channel.SetSession(session.Code, session.IsHost);
+                _channel.SetRoomInfo(session.Name, !session.IsPrivate, session.MaxPlayers);
                 RefreshParticipants();
+
+                // InSession can synchronously spawn the lobby, which reads PreferredConfig once.
+                if (asHost && _lobbyChannel != null)
+                {
+                    _lobbyChannel.SetPreferredConfig(room.MapIndex, room.ModeIndex);
+                }
+
                 _channel.TrySetStatus(OnlineSessionStatus.InSession);
                 Debug.Log($"[{nameof(OnlineSessionService)}] {(asHost ? "Created" : "Joined")} session {session.Code} ({session.PlayerCount}/{session.MaxPlayers}).", this);
             }
@@ -1177,6 +1209,11 @@ namespace AlienFarms.Networking.Session
             if (_settings == null)
             {
                 Debug.LogWarning($"[{nameof(OnlineSessionService)}] Missing NetworkSettings on '{name}'.", this);
+            }
+
+            if (_lobbyChannel == null || _browserChannel == null)
+            {
+                Debug.LogWarning($"[{nameof(OnlineSessionService)}] Assign the lobby and browser channels on '{name}'.", this);
             }
 
             if (_channel == null)

@@ -9,12 +9,13 @@ namespace AlienFarms.Networking.Session
     /// </summary>
     internal sealed class RelaySessionStart
     {
-        private RelaySessionStart(ISession session, NgoSessionNetworkHandler handler, string errorKey, string leftSessionId = null)
+        private RelaySessionStart(ISession session, NgoSessionNetworkHandler handler, string errorKey, string leftSessionId = null, string targetSessionId = null)
         {
             Session = session;
             Handler = handler;
             ErrorKey = errorKey;
             LeftSessionId = leftSessionId;
+            TargetSessionId = targetSessionId;
         }
 
         /// <summary>Session created or joined (null when the start failed or was cancelled).</summary>
@@ -32,12 +33,14 @@ namespace AlienFarms.Networking.Session
         /// </summary>
         public string LeftSessionId { get; }
 
+        public string TargetSessionId { get; }
+
         public bool IsSuccess => Session != null;
 
         /// <summary>This same outcome, recording that the membership of <paramref name="sessionId"/> was left.</summary>
         public RelaySessionStart WithLeftSession(string sessionId)
         {
-            return new RelaySessionStart(Session, Handler, ErrorKey, sessionId);
+            return new RelaySessionStart(Session, Handler, ErrorKey, sessionId, TargetSessionId);
         }
 
         public static RelaySessionStart Succeeded(ISession session, NgoSessionNetworkHandler handler)
@@ -45,9 +48,9 @@ namespace AlienFarms.Networking.Session
             return new RelaySessionStart(session, handler, null);
         }
 
-        public static RelaySessionStart Failed(string errorKey)
+        public static RelaySessionStart Failed(string errorKey, string targetSessionId = null)
         {
-            return new RelaySessionStart(null, null, errorKey);
+            return new RelaySessionStart(null, null, errorKey, targetSessionId: targetSessionId);
         }
     }
 }

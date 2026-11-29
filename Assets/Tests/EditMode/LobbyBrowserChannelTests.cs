@@ -67,6 +67,17 @@ namespace AlienFarms.Tests
             Assert.That(requests, Is.EqualTo(2));
         }
 
+        [Test]
+        public void RequestRefresh_CanQueueBeforeBrowsingReopens()
+        {
+            int requests = 0;
+            _channel.RefreshRequested += () => requests++;
+
+            Assert.That(_channel.IsBrowsing, Is.False);
+            Assert.That(_channel.RequestRefresh(), Is.True);
+            Assert.That(requests, Is.EqualTo(1));
+        }
+
         [TestCase(1, false, true)]
         [TestCase(2, false, false)]
         [TestCase(1, true, false)]
