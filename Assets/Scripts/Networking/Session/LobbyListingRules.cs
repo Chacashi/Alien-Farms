@@ -44,8 +44,9 @@ namespace AlienFarms.Networking.Session
             int map = catalog != null ? catalog.IndexOfMap(ReadProperty(session.Properties, SessionListingKeys.Map)) : -1;
             int mode = catalog != null ? catalog.IndexOfMode(ReadProperty(session.Properties, SessionListingKeys.Mode)) : -1;
             int players = session.MaxPlayers - Math.Max(0, Math.Min(session.AvailableSlots, session.MaxPlayers));
-            listing = new OnlineLobbyListing(session.Id, session.Name,
-                ReadProperty(session.Properties, SessionListingKeys.Host), map, mode, players, session.MaxPlayers, isKickedHere);
+            string name = SessionListingRules.SanitizeName(session.Name, "?");
+            string host = SessionListingRules.SanitizeName(ReadProperty(session.Properties, SessionListingKeys.Host), "?");
+            listing = new OnlineLobbyListing(session.Id, name, host, map, mode, players, session.MaxPlayers, isKickedHere);
             return true;
         }
 

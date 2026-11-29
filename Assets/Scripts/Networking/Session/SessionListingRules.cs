@@ -28,23 +28,24 @@ namespace AlienFarms.Networking.Session
             }
 
             var result = new StringBuilder(MaxRoomNameLength);
-            foreach (char character in name.Trim())
+            name = name.Trim();
+            for (int index = 0; index < name.Length;)
             {
-                if (char.IsControl(character) || character == '<' || character == '>')
+                char character = name[index];
+                int length = char.IsSurrogatePair(name, index) ? 2 : 1;
+                UnicodeCategory category = CharUnicodeInfo.GetUnicodeCategory(name, index);
+                if (category != UnicodeCategory.Control && category != UnicodeCategory.Format &&
+                    character != '<' && character != '>')
                 {
-                    continue;
-                }
-
-                result.Append(character);
-                if (result.Length == MaxRoomNameLength)
-                {
-                    if (char.IsHighSurrogate(character))
+                    if (result.Length + length > MaxRoomNameLength)
                     {
-                        result.Length--;
+                        break;
                     }
 
-                    break;
+                    result.Append(name, index, length);
                 }
+
+                index += length;
             }
 
             return result.ToString().Trim();

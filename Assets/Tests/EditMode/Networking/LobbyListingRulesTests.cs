@@ -72,11 +72,22 @@ namespace AlienFarms.Networking.Tests
             }
         }
 
+        [TestCase("<b>Fa\u200Brm</b>", "<i>Ho\u202Est</i>", "bFarm/b", "iHost/i")]
+        [TestCase("<\u200B>", null, "?", "?")]
+        public void ListingSanitizesRoomAndHostNames(string name, string host, string expectedName, string expectedHost)
+        {
+            var session = new SessionInfo(6, "open", name, host);
+            Assert.That(LobbyListingRules.TryCreateListing(session, 6, null, false, out OnlineLobbyListing listing), Is.True);
+            Assert.That(listing.Name, Is.EqualTo(expectedName));
+            Assert.That(listing.HostName, Is.EqualTo(expectedHost));
+        }
+
         private sealed class SessionInfo : ISessionInfo
         {
-            public SessionInfo(int protocol, string state)
+            public SessionInfo(int protocol, string state, string name = "The Farm", string host = "Farmer")
             {
-                var properties = SessionListingRules.BuildProperties(protocol, "unknown", "unknown", "Farmer");
+                Name = name;
+                var properties = SessionListingRules.BuildProperties(protocol, "unknown", "unknown", host);
                 if (state == null)
                 {
                     properties.Remove(SessionListingKeys.State);
@@ -90,7 +101,7 @@ namespace AlienFarms.Networking.Tests
             }
 
             public string Id => "room-id";
-            public string Name => "The Farm";
+            public string Name { get; }
             public string Upid => null;
             public string HostId => "host-id";
             public int MaxPlayers => 2;

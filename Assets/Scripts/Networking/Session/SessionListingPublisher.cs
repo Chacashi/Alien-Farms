@@ -1,4 +1,5 @@
-﻿using System.Threading.Tasks;
+﻿using System;
+using System.Threading.Tasks;
 using AlienFarms.Core;
 using AlienFarms.Data;
 using Unity.Services.Multiplayer;
@@ -16,12 +17,13 @@ namespace AlienFarms.Networking.Session
         [SerializeField] private RelaySessionConnection _connection;
         [SerializeField] private LobbyConfigCatalog _catalog;
 
+        private readonly SessionListingBackoff _backoff = new SessionListingBackoff();
         private ISession _hostSession;
         private (string Map, string Mode, string State) _desired;
         private (string Map, string Mode, string State) _published;
         private double _publishAt;
         private bool _isPublishing;
-        private bool _retry;
+        private bool _sessionMissing;
         private bool _configured;
 
         private void OnEnable()
@@ -65,7 +67,9 @@ namespace AlienFarms.Networking.Session
                     LobbyListingRules.ReadProperty(session.Properties, SessionListingKeys.Mode),
                     LobbyListingRules.ReadProperty(session.Properties, SessionListingKeys.State));
                 _desired = _published;
-                _retry = false;
+                _backoff.Reset();
+                _sessionMissing = false;
+                _publishAt = 0d;
             }
 
             OnlineLobbyPhase phase = _lobby.Phase;
@@ -75,21 +79,25 @@ namespace AlienFarms.Networking.Session
             }
 
             OnlineLobbyConfig config = _lobby.Config;
+            MatchMapDefinition map = _catalog.GetMap(config.MapIndex);
+            MatchModeDefinition mode = _catalog.GetMode(config.ModeIndex);
             var desired = (
-                _catalog.GetMap(config.MapIndex)?.Id ?? string.Empty,
-                _catalog.GetMode(config.ModeIndex)?.Id ?? string.Empty,
+                map != null ? map.Id : string.Empty,
+                mode != null ? mode.Id : string.Empty,
                 phase == OnlineLobbyPhase.Starting ? SessionListingKeys.Playing : SessionListingKeys.Open);
 
             if (desired != _desired)
             {
                 _desired = desired;
-                _publishAt = Time.realtimeSinceStartupAsDouble + DebounceSeconds;
+                _publishAt = Math.Max(_publishAt, Time.realtimeSinceStartupAsDouble + DebounceSeconds);
             }
         }
 
         private void Update()
         {
-            if (_hostSession != null && !_isPublishing && (_retry || _desired != _published) &&
+            if (_hostSession != null && !_sessionMissing && !_isPublishing &&
+                _connection != null && ReferenceEquals(_connection.Session, _hostSession) && _hostSession.IsHost &&
+                (_backoff.HasFailed || _desired != _published) &&
                 Time.realtimeSinceStartupAsDouble >= _publishAt)
             {
                 _ = PublishAsync(_hostSession, _desired);
@@ -101,21 +109,28 @@ namespace AlienFarms.Networking.Session
             _isPublishing = true;
             try
             {
-                bool saved = await _connection.TryUpdateListingAsync(listing.Map, listing.Mode, listing.State);
+                await RelaySessionConnection.UpdateListingAsync(session, listing.Map, listing.Mode, listing.State);
+                if (ReferenceEquals(_hostSession, session))
+                {
+                    _backoff.Reset();
+                    _published = listing;
+                }
+            }
+            catch (Exception exception)
+            {
                 if (!ReferenceEquals(_hostSession, session))
                 {
                     return;
                 }
 
-                _retry = !saved;
-                if (saved)
+                if (!_backoff.HasFailed)
                 {
-                    _published = listing;
+                    Debug.LogWarning($"[{nameof(SessionListingPublisher)}] Could not publish the lobby listing: {exception.Message}", this);
                 }
-                else
-                {
-                    _publishAt = Time.realtimeSinceStartupAsDouble + DebounceSeconds;
-                }
+
+                string error = OnlineSessionErrorMapper.FromException(exception);
+                _sessionMissing = error == OnlineSessionErrorKeys.SessionNotFound || error == OnlineSessionErrorKeys.HostLeft;
+                _publishAt = Time.realtimeSinceStartupAsDouble + _backoff.RecordFailure();
             }
             finally
             {

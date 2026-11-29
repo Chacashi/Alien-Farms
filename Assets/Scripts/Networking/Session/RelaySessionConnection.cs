@@ -183,10 +183,13 @@ namespace AlienFarms.Networking.Session
                 _catalog != null ? _catalog.ClampMode(options.ModeIndex) : 0);
         }
 
-        internal Dictionary<string, SessionProperty> BuildListingProperties(in OnlineRoomOptions options) =>
-            SessionListingRules.BuildProperties(_settings.ProtocolVersion,
-                _catalog != null ? _catalog.GetMap(options.MapIndex)?.Id : null,
-                _catalog != null ? _catalog.GetMode(options.ModeIndex)?.Id : null, _displayName);
+        internal Dictionary<string, SessionProperty> BuildListingProperties(in OnlineRoomOptions options)
+        {
+            MatchMapDefinition map = _catalog != null ? _catalog.GetMap(options.MapIndex) : null;
+            MatchModeDefinition mode = _catalog != null ? _catalog.GetMode(options.ModeIndex) : null;
+            return SessionListingRules.BuildProperties(_settings.ProtocolVersion,
+                map != null ? map.Id : null, mode != null ? mode.Id : null, _displayName);
+        }
 
         internal Task<RelaySessionStart> CreateAsync(NetworkManager manager, in OnlineRoomOptions options,
             Dictionary<string, SessionProperty> properties, CancellationToken cancellationToken) =>
@@ -200,34 +203,15 @@ namespace AlienFarms.Networking.Session
         internal Task<RelaySessionStart> JoinByIdAsync(NetworkManager manager, string id, CancellationToken cancellationToken) =>
             StartAsync(manager, SessionTarget.Id(id), cancellationToken);
 
-        internal async Task<bool> TryUpdateListingAsync(string map, string mode, string state)
+        internal static Task UpdateListingAsync(ISession session, string map, string mode, string state)
         {
-            ISession session = Session;
-            if (session == null || !session.IsHost)
+            IHostSession host = session.AsHost();
+            foreach (var property in SessionListingRules.BuildMutableProperties(map, mode, state))
             {
-                return false;
+                host.SetProperty(property.Key, property.Value);
             }
 
-            try
-            {
-                IHostSession host = session.AsHost();
-                foreach (var property in SessionListingRules.BuildMutableProperties(map, mode, state))
-                {
-                    host.SetProperty(property.Key, property.Value);
-                }
-
-                await host.SavePropertiesAsync();
-                return true;
-            }
-            catch (Exception exception)
-            {
-                if (ReferenceEquals(Session, session))
-                {
-                    Debug.LogWarning($"[{nameof(RelaySessionConnection)}] Could not publish the lobby listing: {exception.Message}", this);
-                }
-
-                return false;
-            }
+            return host.SavePropertiesAsync();
         }
 
         /// <summary>Id of the current session (null when none): what a dropped client reconnects to.</summary>
@@ -737,7 +721,7 @@ namespace AlienFarms.Networking.Session
             }
         }
 
-        // The lobby may still list this player after a drop. An ID identifies the first membership directly;
+        // The lobby may still list this player after a drop. An ID identifies a matching membership directly;
         // a code requires a probe without starting NGO. Reconnect to a matching room or leave a stale
         // membership and retry the join. Null keeps the original failure.
         private async Task<RelaySessionStart> ReclaimMembershipAsync(NetworkManager manager, SessionTarget target, CancellationToken cancellationToken)
@@ -758,16 +742,21 @@ namespace AlienFarms.Networking.Session
                 return RelaySessionStart.Failed(null);
             }
 
-            if (joined == null || joined.Count == 0 || string.IsNullOrEmpty(joined[0]) || !Application.isPlaying ||
+            if (joined == null || joined.Count == 0 || !Application.isPlaying ||
                 (target.Type == SessionTarget.Kind.Code && joined.Count != 1))
             {
                 return null;
             }
 
-            string sessionId = joined[0];
-            if (target.Type == SessionTarget.Kind.Id && string.Equals(sessionId, target.Value, StringComparison.Ordinal))
+            if (target.Type == SessionTarget.Kind.Id && !string.IsNullOrEmpty(target.Value) && joined.Contains(target.Value))
             {
-                return await ReconnectCoreAsync(manager, sessionId, cancellationToken);
+                return await ReconnectCoreAsync(manager, target.Value, cancellationToken);
+            }
+
+            string sessionId = joined[0];
+            if (string.IsNullOrEmpty(sessionId))
+            {
+                return null;
             }
 
             RelaySessionStart probe = await ProbeSessionAsync(manager, sessionId, cancellationToken);

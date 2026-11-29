@@ -107,12 +107,15 @@ namespace AlienFarms.Networking.Session
             {
                 _browser.SetThrottle(_throttle.NextManualAt);
                 _browser.SetLoading();
+                MatchMapDefinition mapDefinition = _catalog.GetMap(map);
+                MatchModeDefinition modeDefinition = _catalog.GetMode(mode);
                 var options = new QuerySessionsOptions
                 {
-                    Count = PageSize,
+                    Count = PageSize + 1,
                     Skip = Math.Min(page, int.MaxValue / PageSize) * PageSize,
                     FilterOptions = LobbyListingRules.BuildFilters(_settings.ProtocolVersion,
-                        _catalog.GetMap(map)?.Id, _catalog.GetMode(mode)?.Id),
+                        mapDefinition != null ? mapDefinition.Id : null,
+                        modeDefinition != null ? modeDefinition.Id : null),
                     SortOptions = new List<SortOption> { new SortOption(SortOrder.Descending, SortField.CreationTime) }
                 };
                 result = await MultiplayerService.Instance.QuerySessionsAsync(options, cancellation.Token);
@@ -157,8 +160,10 @@ namespace AlienFarms.Networking.Session
             }
 
             _listings.Clear();
-            foreach (ISessionInfo session in result.Sessions)
+            int pageCount = Math.Min(PageSize, result.Sessions.Count);
+            for (int index = 0; index < pageCount; index++)
             {
+                ISessionInfo session = result.Sessions[index];
                 if (LobbyListingRules.TryCreateListing(session, _settings.ProtocolVersion, _catalog,
                     session != null && _session.WasKickedFrom(session.Id), out OnlineLobbyListing listing))
                 {
@@ -166,7 +171,7 @@ namespace AlienFarms.Networking.Session
                 }
             }
 
-            bool hasNext = result.Sessions.Count >= PageSize || !string.IsNullOrEmpty(result.ContinuationToken);
+            bool hasNext = result.Sessions.Count > PageSize;
             _browser.SetResults(_listings, page, hasNext);
         }
 

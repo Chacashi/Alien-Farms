@@ -38,11 +38,20 @@ namespace AlienFarms.Networking.Tests
         }
 
         [Test]
+        public void NameRemovesRichTextDelimitersAndUnicodeFormatCharacters()
+        {
+            Assert.That(SessionListingRules.SanitizeName("<b>Fa\u200Brm\u202E\U000E0001</b>", "?"),
+                Is.EqualTo("bFarm/b"));
+            Assert.That(SessionListingRules.SanitizeName("<\u200B\u202E>", "?"), Is.EqualTo("?"));
+        }
+
+        [Test]
         public void NameUsesFallbackAndPreservesWholeSurrogatePairs()
         {
             Assert.That(SessionListingRules.SanitizeName(" \r\n<> ", " Farmer "), Is.EqualTo("Farmer"));
             string prefix = new string('a', 31);
             Assert.That(SessionListingRules.SanitizeName(prefix + "\U0001F33E", null), Is.EqualTo(prefix));
+            Assert.That(SessionListingRules.SanitizeName("Farm \U0001F33E", null), Is.EqualTo("Farm \U0001F33E"));
         }
     }
 }

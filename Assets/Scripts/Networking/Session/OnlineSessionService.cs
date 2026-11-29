@@ -294,17 +294,23 @@ namespace AlienFarms.Networking.Session
 
         private async Task StartRoomAsync(SessionTarget target)
         {
-            bool asHost = target.Type == SessionTarget.Kind.Create;
-            if (!BeginStart(asHost ? OnlineSessionStatus.Creating : OnlineSessionStatus.Joining,
-                    out int operation, out CancellationTokenSource cancellation))
-            {
-                return;
-            }
-
-            RelaySessionStart start;
-            OnlineRoomOptions room = default;
+            int previousOperation = _operation;
+            bool wasReady = false;
+            int operation = 0;
+            CancellationTokenSource cancellation = null;
+            RelaySessionStart start = null;
+            bool completing = false;
             try
             {
+                wasReady = _channel != null && _channel.Status == OnlineSessionStatus.Ready;
+                bool asHost = target.Type == SessionTarget.Kind.Create;
+                if (!BeginStart(asHost ? OnlineSessionStatus.Creating : OnlineSessionStatus.Joining,
+                        out operation, out cancellation))
+                {
+                    return;
+                }
+
+                OnlineRoomOptions room = default;
                 if (asHost)
                 {
                     room = _connection.NormalizeRoomOptions(target.Options);
@@ -319,21 +325,92 @@ namespace AlienFarms.Networking.Session
                 {
                     start = await _connection.JoinAsync(_manager, target.Value, cancellation.Token);
                 }
+
+                if (!asHost)
+                {
+                    DropOfferForLeftSession(start);
+                }
+
+                string targetId = target.Type == SessionTarget.Kind.Id ? target.Value : null;
+                completing = true;
+                await CompleteStartAsync(operation, cancellation, start, asHost, targetId, room,
+                    refreshBrowserOnFailure: target.Type == SessionTarget.Kind.Id);
             }
             catch (Exception exception)
             {
-                Debug.LogException(exception);
-                start = RelaySessionStart.Failed(OnlineSessionErrorKeys.ConnectionFailed);
-            }
+                Debug.LogException(exception, this);
+                bool pending = cancellation != null && ReferenceEquals(_startCancellation, cancellation);
+                if (pending)
+                {
+                    _startCancellation = null;
+                }
 
-            if (!asHost)
+                if (!completing)
+                {
+                    cancellation?.Dispose();
+                    if (start != null && start.IsSuccess)
+                    {
+                        try
+                        {
+                            await DropStartAsync(start);
+                        }
+                        catch (Exception cleanupException)
+                        {
+                            Debug.LogException(cleanupException, this);
+                        }
+                    }
+                }
+
+                if (this != null && _channel != null && wasReady &&
+                    (_operation == operation || _operation == previousOperation ||
+                        (pending && _operation == operation + 1 && _channel.Status == OnlineSessionStatus.Leaving)))
+                {
+                    RecoverRoomStart(OnlineSessionErrorKeys.ConnectionFailed, _operation);
+                }
+            }
+        }
+
+        private void RecoverRoomStart(string errorKey, int operation)
+        {
+            if (this == null || _channel == null || operation != _operation ||
+                (_channel.Status != OnlineSessionStatus.Ready && _channel.Status != OnlineSessionStatus.Creating &&
+                    _channel.Status != OnlineSessionStatus.Joining && _channel.Status != OnlineSessionStatus.Leaving &&
+                    _channel.Status != OnlineSessionStatus.InSession))
             {
-                DropOfferForLeftSession(start);
+                return;
             }
 
-            string targetId = target.Type == SessionTarget.Kind.Id ? target.Value : null;
-            await CompleteStartAsync(operation, cancellation, start, asHost, targetId, room,
-                refreshBrowserOnFailure: target.Type == SessionTarget.Kind.Id);
+            try
+            {
+                SetMode(GameMode.Local);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception, this);
+            }
+
+            // SetError and TrySetStatus both notify listeners after updating the channel.
+            try
+            {
+                _channel.SetError(errorKey);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception, this);
+            }
+
+            if (this != null && _channel != null && operation == _operation &&
+                _channel.Status != OnlineSessionStatus.Ready)
+            {
+                try
+                {
+                    _channel.TrySetStatus(OnlineSessionStatus.Ready);
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogException(exception, this);
+                }
+            }
         }
 
         private async void HandleLeaveRequested()
@@ -693,10 +770,10 @@ namespace AlienFarms.Networking.Session
 
                 _channel.SetError(start.ErrorKey ?? OnlineSessionErrorKeys.ConnectionFailed);
                 _channel.TrySetStatus(OnlineSessionStatus.Ready);
-                if (refreshBrowserOnFailure &&
+                if (refreshBrowserOnFailure && _browserChannel != null &&
                     (start.ErrorKey == OnlineSessionErrorKeys.SessionFull || start.ErrorKey == OnlineSessionErrorKeys.SessionNotFound))
                 {
-                    _browserChannel?.RequestRefresh();
+                    _browserChannel.RequestRefresh();
                 }
 
                 return;
@@ -753,21 +830,7 @@ namespace AlienFarms.Networking.Session
             _root.ShutdownSession();
             await RelaySessionConnection.LeaveAsync(start);
 
-            if (this == null || operation != _operation)
-            {
-                return;
-            }
-
-            SetMode(GameMode.Local);
-            try
-            {
-                _channel.SetError(OnlineSessionErrorKeys.Unknown);
-                _channel.TrySetStatus(OnlineSessionStatus.Ready);
-            }
-            catch (Exception exception)
-            {
-                Debug.LogException(exception, this);
-            }
+            RecoverRoomStart(OnlineSessionErrorKeys.Unknown, operation);
         }
 
         // NGO stopped while in a session without a Leave request: a pure client was dropped (host left, kicked, network
