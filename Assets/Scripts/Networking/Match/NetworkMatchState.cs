@@ -1,6 +1,7 @@
 using AlienFarms.Core;
 using AlienFarms.Data;
 using AlienFarms.Match;
+using AlienFarms.Networking.Session;
 using AlienFarms.Zones;
 using Unity.Netcode;
 using UnityEngine;
@@ -31,11 +32,14 @@ namespace AlienFarms.Networking.Match
         public const float ClockRunning = -1f;
 
         [Header("References")]
-        [SerializeField, Tooltip("Match (runs on the server; its settings give clients the countdown, GO and round length).")]
+        [SerializeField, Tooltip("Match (runs on the server; its settings supply the round duration and GO display).")]
         private MatchManager _match;
 
         [SerializeField, Tooltip("Obstacle layout of the Animal Zone (captured on the server, applied on clients).")]
         private ObstacleField _obstacles;
+
+        [SerializeField, Tooltip("Gameplay rules shared with clients that join directly into the match.")]
+        private MatchRulesBootstrap _rulesBootstrap;
 
         private readonly NetworkVariable<MatchPhase> _phase = new NetworkVariable<MatchPhase>(
             MatchPhase.None, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
@@ -61,6 +65,13 @@ namespace AlienFarms.Networking.Match
         private readonly NetworkVariable<ObstacleLayoutState> _obstacleLayout = new NetworkVariable<ObstacleLayoutState>(
             default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
+        private readonly NetworkVariable<float> _roundDuration = new NetworkVariable<float>(
+            0f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+        // As in the lobby, revision zero denotes an unpublished selection. Match rules stay fixed across rematches.
+        private readonly NetworkVariable<LobbyConfigState> _matchRules = new NetworkVariable<LobbyConfigState>(
+            default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
         private ObstaclePlacement[] _layoutBuffer;
         private bool _layoutCheckPending;
         private bool _warnedLayoutCapacity;
@@ -73,6 +84,7 @@ namespace AlienFarms.Networking.Match
         private int _shownTime;
         private bool _resultPending;
         private bool _layoutDirty;
+        private LobbyConfigState _appliedRules;
 
         public MatchPhase Phase => _phase.Value;
 
@@ -133,6 +145,7 @@ namespace AlienFarms.Networking.Match
             _shownTime = int.MinValue;
             _resultPending = false;
             _layoutDirty = true;
+            _appliedRules = default;
             _obstacleLayout.OnValueChanged += HandleObstacleLayoutChanged;
         }
 
@@ -224,6 +237,12 @@ namespace AlienFarms.Networking.Match
             MatchPhase phase = _match.CurrentPhase;
             double now = ServerNow;
             MatchSettings settings = Settings;
+            _roundDuration.Value = settings != null ? settings.MatchDuration : 0f;
+            _matchRules.Value = _rulesBootstrap != null
+                && _rulesBootstrap.TryGetMatchRules(out int mapIndex, out int modeIndex)
+                && (uint)mapIndex <= byte.MaxValue && (uint)modeIndex <= byte.MaxValue
+                ? new LobbyConfigState((byte)mapIndex, (byte)modeIndex, 1)
+                : default;
             _countdownEndTime.Value = phase == MatchPhase.Countdown && settings != null ? now + settings.CountdownSeconds : 0d;
             _roundEndTime.Value = now + _match.RemainingTime;
             _frozenRemaining.Value = _match.IsSuspended ? Mathf.Max(0f, _match.RemainingTime) : ClockRunning;
@@ -329,6 +348,15 @@ namespace AlienFarms.Networking.Match
         /// <summary>Raises the match GameEvents in the server's order: GO, phase, scores, round time, countdown, result.</summary>
         private void PumpClient()
         {
+            LobbyConfigState rules = _matchRules.Value;
+            if (rules.Revision != 0 && !rules.Equals(_appliedRules) && _rulesBootstrap != null)
+            {
+                _rulesBootstrap.ApplyReplicatedRules(rules.Map, rules.Mode);
+                _appliedRules = rules;
+                // The variant lookup may have changed even if the layout payload arrived earlier.
+                _layoutDirty = true;
+            }
+
             MatchPhase phase = _phase.Value;
             if (phase != _appliedPhase)
             {
@@ -361,8 +389,7 @@ namespace AlienFarms.Networking.Match
             }
 
             double now = ServerNow;
-            MatchSettings matchSettings = Settings;
-            int time = MatchClock.DisplaySeconds(phase, _roundEndTime.Value, now, matchSettings != null ? matchSettings.MatchDuration : 0f, _frozenRemaining.Value);
+            int time = MatchClock.DisplaySeconds(phase, _roundEndTime.Value, now, _roundDuration.Value, _frozenRemaining.Value);
             if (time != _shownTime)
             {
                 _shownTime = time;

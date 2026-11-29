@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Reflection;
 using AlienFarms.Data;
+using AlienFarms.Match;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -52,6 +53,26 @@ namespace AlienFarms.Tests
             Assert.That(catalog.ClampMode(2), Is.EqualTo(1));
             Assert.That(catalog.MaxPlayersRange(2), Is.EqualTo((2, 2)));
             Assert.That(catalog.MaxPlayersRange(4), Is.EqualTo((3, 4)));
+        }
+
+        [Test]
+        public void MatchRules_ResolveExactEntriesAndRequireBothSettings()
+        {
+            LobbyConfigCatalog catalog = Create<LobbyConfigCatalog>();
+            MatchMapDefinition farm = CreateMap("farm", Create<ObstacleLayoutSettings>());
+            MatchMapDefinition junkyard = CreateMap("junkyard", Create<ObstacleLayoutSettings>());
+            MatchModeDefinition blitz = CreateMode("blitz");
+            SetField(catalog, "_maps", new[] { farm, junkyard });
+            SetField(catalog, "_modes", new[] { CreateMode("classic"), blitz });
+
+            Assert.That(MatchRulesBootstrap.TryResolve(catalog, 1, 1, out var map, out var mode), Is.True);
+            Assert.That(map, Is.SameAs(junkyard));
+            Assert.That(mode, Is.SameAs(blitz));
+            Assert.That(MatchRulesBootstrap.TryResolve(catalog, 2, 1, out _, out _), Is.False);
+            Assert.That(MatchRulesBootstrap.TryResolve(null, 1, 1, out _, out _), Is.False);
+
+            SetField(blitz, "_settings", null);
+            Assert.That(MatchRulesBootstrap.TryResolve(catalog, 1, 1, out _, out _), Is.False);
         }
 
         [Test]

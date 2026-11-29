@@ -11,6 +11,14 @@ namespace AlienFarms.Tests
         private const float Spacing = 5.5f;
         private const float AngleTolerance = 0.001f;
 
+        [Test]
+        public void Junkyard_PrototypeFitsFourteenObstaclesWhenAllSlotsAreClear()
+        {
+            ObstacleSlotInfo[] slots = PrototypeSlots();
+            var output = new ObstaclePlacement[slots.Length];
+            Assert.That(Run(12345, slots, DefaultRules(), 14, 14, 4.5f, output), Is.EqualTo(14));
+        }
+
         // The prototype layout: 6 mirror pairs (x -> -x) + 2 singles on the center line.
         private static readonly Vector2[] s_prototypePositions =
         {

@@ -49,6 +49,7 @@ namespace AlienFarms.Items
         private List<Bomb> _created;
         private IBombNetworkHook _networkHook;
         private SimulationRole _role = SimulationRole.Authority;
+        private bool _spawningEnabled = true;
 
         /// <summary>Bombs currently in play (inert, carried or armed).</summary>
         public int ActiveCount => _active != null ? _active.Count : 0;
@@ -119,7 +120,7 @@ namespace AlienFarms.Items
 
         private void Update()
         {
-            if (_role == SimulationRole.Replica)
+            if (!_spawningEnabled || _role == SimulationRole.Replica)
             {
                 return;
             }
@@ -137,6 +138,12 @@ namespace AlienFarms.Items
             {
                 _schedule.OnSpawnFailed(_settings.RetryDelay);
             }
+        }
+
+        /// <summary>Controls scheduled authority spawns while keeping the pool available for replication.</summary>
+        public void SetSpawningEnabled(bool spawningEnabled)
+        {
+            _spawningEnabled = spawningEnabled;
         }
 
         /// <summary>Removes every bomb from play and stops spawning until the next round starts playing.</summary>

@@ -68,6 +68,18 @@ namespace AlienFarms.Match
         /// <summary>Round timing this match uses (also read by replicas that only mirror the match).</summary>
         public MatchSettings Settings => _settings;
 
+        /// <summary>Configure the match before Start, or update the settings of a disabled replica.</summary>
+        public void UseSettings(MatchSettings settings)
+        {
+            if (settings == null || _started || _settings == settings)
+            {
+                return;
+            }
+
+            _settings = settings;
+            _timer?.Reset(settings.MatchDuration);
+        }
+
         int IMatchContext.JoinedPlayerCount => _roster != null ? _roster.JoinedCount : 0;
 
         MatchTimer IMatchContext.Timer => _timer;

@@ -89,6 +89,7 @@ namespace AlienFarms.Tests
         {
             _session.SetSlot(Slot(PlayerId.Player1));
             _session.SetSlot(Slot(PlayerId.Player2));
+            _session.SetMatchRules(1, 1);
             Assert.That(_session.IsReady, Is.True);
 
             MethodInfo reset = typeof(MatchSession).GetMethod("ResetStatics", BindingFlags.NonPublic | BindingFlags.Static);
@@ -97,6 +98,7 @@ namespace AlienFarms.Tests
 
             Assert.That(_session.IsReady, Is.False);
             Assert.That(_session.TryGetSlot(PlayerId.Player1, out _), Is.False);
+            Assert.That(_session.TryGetMatchRules(out _, out _), Is.False);
 
             // Writing again starts a fresh session (the stale slot of Player 2 is not resurrected).
             _session.SetSlot(Slot(PlayerId.Player1));

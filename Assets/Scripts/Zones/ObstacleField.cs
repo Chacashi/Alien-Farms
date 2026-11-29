@@ -54,6 +54,22 @@ namespace AlienFarms.Zones
 
         public SimulationRole Role => _role;
 
+        /// <summary>Set the layout before the first roll, or rebuild the replica's variant lookup for the host layout.</summary>
+        public void UseSettings(ObstacleLayoutSettings settings)
+        {
+            if (settings == null || _settings == settings || (_initialized && _role != SimulationRole.Replica))
+            {
+                return;
+            }
+
+            _settings = settings;
+            if (_initialized)
+            {
+                BuildRules();
+                BuildSlots();
+            }
+        }
+
         private void Reset()
         {
             _clearanceMask = LayerMask.GetMask(LayerNames.Player);

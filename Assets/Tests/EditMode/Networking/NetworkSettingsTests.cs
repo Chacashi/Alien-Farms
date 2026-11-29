@@ -25,7 +25,7 @@ namespace AlienFarms.Networking.Tests
         public void Defaults_MatchThePlan()
         {
             Assert.That(_settings.EnvironmentName, Is.EqualTo("dev"));
-            Assert.That(_settings.ProtocolVersion, Is.EqualTo(6));
+            Assert.That(_settings.ProtocolVersion, Is.EqualTo(7));
             Assert.That(_settings.MaxPlayers, Is.EqualTo(2));
             Assert.That(_settings.ReconnectGraceSeconds, Is.EqualTo(20f));
             Assert.That(_settings.HostLeaveNoticeSeconds, Is.EqualTo(0.5f));

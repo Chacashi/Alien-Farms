@@ -32,6 +32,15 @@ namespace AlienFarms.Networking.Tests
         }
 
         [Test]
+        public void Blitz_RejoinUsesReplicatedDurationAndAuthoritativeTime()
+        {
+            const float replicatedDuration = 120f;
+            Assert.That(MatchClock.DisplaySeconds(MatchPhase.Countdown, 0d, 50d, replicatedDuration), Is.EqualTo(120));
+            Assert.That(MatchClock.DisplaySeconds(MatchPhase.Playing, 175d, 100.5d, replicatedDuration), Is.EqualTo(75));
+            Assert.That(MatchClock.DisplaySeconds(MatchPhase.Playing, 175d, 200d, replicatedDuration, 74.5f), Is.EqualTo(75));
+        }
+
+        [Test]
         public void Countdown_RoundsUpAndNeverShowsZero()
         {
             Assert.That(MatchClock.CountdownSecondsLeft(13d, 10d), Is.EqualTo(3));

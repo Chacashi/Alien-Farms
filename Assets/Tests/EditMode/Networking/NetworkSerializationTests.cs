@@ -279,6 +279,7 @@ namespace AlienFarms.Networking.Tests
 
         [TestCase(0, 1)]
         [TestCase(1, 3)]
+        [TestCase(14, 29)]
         [TestCase(31, 63)]
         [TestCase(40, 63)]
         public void ObstacleLayout_SizeIsCountPlusTwoBytesPerSlot(int placements, int expectedBytes)
@@ -290,6 +291,25 @@ namespace AlienFarms.Networking.Tests
             }
 
             Assert.That(Serialize(ObstacleLayoutState.FromPlacements(source, placements)).Length, Is.EqualTo(expectedBytes));
+        }
+
+        [Test]
+        public void ObstacleLayout_FullJunkyardPreservesSlotOrderAndVariantIndices()
+        {
+            var source = new ObstaclePlacement[14];
+            for (int i = 0; i < source.Length; i++)
+            {
+                source[i] = new ObstaclePlacement { Variant = i % 4, Yaw = i * 22.5f };
+            }
+
+            ObstacleLayoutState layout = RoundTrip(ObstacleLayoutState.FromPlacements(source, source.Length));
+            var replica = new ObstaclePlacement[source.Length];
+            Assert.That(layout.CopyTo(replica), Is.EqualTo(source.Length));
+            for (int i = 0; i < replica.Length; i++)
+            {
+                Assert.That(replica[i].Variant, Is.EqualTo(source[i].Variant));
+                Assert.That(replica[i].Yaw, Is.EqualTo(source[i].Yaw));
+            }
         }
 
         [Test]
