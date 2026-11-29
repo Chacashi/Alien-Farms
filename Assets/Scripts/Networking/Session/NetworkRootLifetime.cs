@@ -329,7 +329,8 @@ namespace AlienFarms.Networking.Session
         public string ResolveDisconnectReason()
         {
             string reason = _manager != null ? _manager.DisconnectReason : null;
-            return DisconnectReasons.Resolve(reason, _leaveNotice != null && _leaveNotice.HostAnnouncedLeaving);
+            return DisconnectReasons.Resolve(reason, _leaveNotice != null && _leaveNotice.HostAnnouncedLeaving,
+                _leaveNotice != null && _leaveNotice.KickedNoticeReceived);
         }
 
         private bool HasRemoteClients()

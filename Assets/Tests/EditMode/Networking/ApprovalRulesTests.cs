@@ -21,6 +21,24 @@ namespace AlienFarms.Networking.Tests
             _slots = new ServerSlotDirectory();
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Evaluate_BannedIdentity_CannotTakeFreeOrReservedSeat(bool hasReservation)
+        {
+            ConnectionPayload payload = Payload("Guest", "u2");
+            if (hasReservation)
+            {
+                Assert.That(_slots.TryAssign(PlayerId.Player2, 1, payload), Is.True);
+                Assert.That(_slots.MarkDisconnected(1, Now, out _), Is.True);
+            }
+
+            ApprovalDecision decision = ApprovalRules.Evaluate(true, payload, Players, _slots.Seats, Now + 1d,
+                isBanned: true);
+
+            Assert.That(decision.Approved, Is.False);
+            Assert.That(decision.Reason, Is.EqualTo(DisconnectReasons.Kicked));
+        }
+
         // ---------------------------------------------------------------- Protocol and payload
 
         [Test]

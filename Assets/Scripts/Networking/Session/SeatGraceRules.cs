@@ -33,7 +33,12 @@ namespace AlienFarms.Networking.Session
             return serverStopping ? SeatDropOutcome.Released : OnDisconnect(noticedLeaving, graceEnabled);
         }
 
-        /// <summary>Whether a full-room rejection should release this unused lobby membership.</summary>
+        /// <summary>Whether the rejection should release this unused lobby membership.</summary>
+        public static bool ShouldRemoveRejectedMember(string reason, bool serverStopping, bool hasUgsId, bool ugsIdInUse) =>
+            ShouldRemoveRejectedMember(reason == DisconnectReasons.RoomFull || reason == DisconnectReasons.Kicked,
+                serverStopping, hasUgsId, ugsIdInUse);
+
+        // Used by callers that already classified the rejection as a full room.
         public static bool ShouldRemoveRejectedMember(bool roomFull, bool serverStopping, bool hasUgsId, bool ugsIdInUse) =>
             roomFull && !serverStopping && hasUgsId && !ugsIdInUse;
 

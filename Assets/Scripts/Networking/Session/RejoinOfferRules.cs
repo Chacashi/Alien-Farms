@@ -82,7 +82,7 @@ namespace AlienFarms.Networking.Session
         }
 
         /// <summary>
-        /// A failed reconnection to the session falls back to joining again by code, except when the failure says there
+        /// An expulsion ends reconnection. Other failures fall back to joining again by code, except when there
         /// is no network or service right now: the join would fail too, with a key that drops the offer
         /// (<see cref="OnlineSessionErrorKeys.JoinFailed"/> / <see cref="OnlineSessionErrorKeys.SessionNotFound"/>).
         /// </summary>
@@ -93,6 +93,7 @@ namespace AlienFarms.Networking.Session
                 case OnlineSessionErrorKeys.NoConnection:
                 case OnlineSessionErrorKeys.ServicesUnavailable:
                 case OnlineSessionErrorKeys.RateLimited:
+                case OnlineSessionErrorKeys.Kicked:
                     return false;
                 default:
                     return true;

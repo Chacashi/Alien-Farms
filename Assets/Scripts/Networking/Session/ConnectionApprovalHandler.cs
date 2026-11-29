@@ -45,6 +45,7 @@ namespace AlienFarms.Networking.Session
         private readonly ServerSlotDirectory _slots = new ServerSlotDirectory();
         // Clients that announced a voluntary leave ("AF.Leaving"); preallocated, an entry is removed when that client drops.
         private readonly HashSet<ulong> _leaving = new HashSet<ulong>(ServerSlotDirectory.Capacity);
+        private readonly HashSet<FixedString64Bytes> _sessionBans = new HashSet<FixedString64Bytes>();
         private readonly PlayerId[] _expiredBuffer = new PlayerId[ServerSlotDirectory.Capacity];
         private bool _graceEnabled;
         // Re-check interval of a pending membership (the lobby events may update the player list meanwhile).
@@ -99,6 +100,14 @@ namespace AlienFarms.Networking.Session
             _graceEnabled = enabled;
             Debug.Log($"[{nameof(ConnectionApprovalHandler)}] Reconnection grace {(enabled ? "enabled" : "disabled")}.", this);
         }
+
+        public bool BanForSession(in FixedString64Bytes ugsPlayerId)
+        {
+            return _manager != null && _manager.IsServer && !IsServerStopping
+                && ugsPlayerId.Length > 0 && _sessionBans.Add(ugsPlayerId);
+        }
+
+        public bool IsBanned(in FixedString64Bytes ugsPlayerId) => _sessionBans.Contains(ugsPlayerId);
 
         /// <summary>
         /// Server: <paramref name="clientId"/> announced it is leaving on purpose (<see cref="LeaveNoticeMessenger"/>);
@@ -248,7 +257,7 @@ namespace AlienFarms.Networking.Session
             }
 
             ApprovalPolicy policy = ApprovalPolicy.From(_settings);
-            if (ApprovalRules.NeedsIdentity(parsed, payload, policy))
+            if (ApprovalRules.NeedsIdentity(parsed, payload, policy) && !IsBannedClient(clientId, payload))
             {
                 SessionMembership membership = CheckMembership(clientId, payload, false);
                 if (membership == SessionMembership.Unconfirmed)
@@ -296,6 +305,12 @@ namespace AlienFarms.Networking.Session
                         return;
                     }
 
+                    if (IsBannedClient(clientId, payload))
+                    {
+                        Respond(clientId, payload, response, Decide(clientId, true, payload, ApprovalPolicy.From(_settings)));
+                        return;
+                    }
+
                     bool expired = Time.realtimeSinceStartupAsDouble >= deadline;
                     SessionMembership membership = CheckMembership(clientId, payload, expired);
                     if (membership != SessionMembership.Unconfirmed)
@@ -338,9 +353,13 @@ namespace AlienFarms.Networking.Session
                 && _manager.PendingClients.ContainsKey(clientId);
         }
 
+        private bool IsBannedClient(ulong clientId, in ConnectionPayload payload) =>
+            clientId != NetworkManager.ServerClientId && IsBanned(payload.UgsPlayerId);
+
         private ApprovalDecision Decide(ulong clientId, bool parsed, in ConnectionPayload payload, in ApprovalPolicy policy)
         {
-            ApprovalDecision decision = ApprovalRules.Evaluate(parsed, payload, policy, _slots.Seats, Time.realtimeSinceStartupAsDouble);
+            ApprovalDecision decision = ApprovalRules.Evaluate(parsed, payload, policy, _slots.Seats,
+                Time.realtimeSinceStartupAsDouble, IsBannedClient(clientId, payload));
             if (decision.Approved && !_slots.TryApply(decision, clientId, payload))
             {
                 // The rules saw a free place the table refused (e.g. a reused client id): never admit without a seat.
@@ -367,7 +386,7 @@ namespace AlienFarms.Networking.Session
                     // Never the host's own client: removing it would drop the host from its own session.
                     if (_sessionConnection != null && _sessionConnection.IsOnline
                         && clientId != NetworkManager.ServerClientId
-                        && SeatGraceRules.ShouldRemoveRejectedMember(decision.Reason == ApprovalRules.ReasonRoomFull,
+                        && SeatGraceRules.ShouldRemoveRejectedMember(decision.Reason,
                             IsServerStopping, payload.HasUgsPlayerId, _slots.IsUgsIdInUse(payload.UgsPlayerId)))
                     {
                         _ = _sessionConnection.TryRemovePlayerAsync(payload.UgsPlayerId.ToString());
@@ -423,6 +442,7 @@ namespace AlienFarms.Networking.Session
         // A new run: the previous one's stop no longer applies.
         private void HandleServerStarted()
         {
+            _sessionBans.Clear();
             _stop.Reset();
         }
 

@@ -218,6 +218,12 @@ namespace AlienFarms.Networking.Session
             if (_connection != null && _connection.HasSession)
             {
                 // A lost connection keeps the lobby membership (no LeaveAsync), so the player can come back from the menu.
+                if (droppedKey == OnlineSessionErrorKeys.Kicked)
+                {
+                    _channel.MarkKickedFrom(_connection.Session?.Id);
+                    ClearRejoinOffer();
+                }
+
                 TryArmRejoinOffer(droppedKey);
                 _ = droppedKey != null ? _connection.EndAfterDropAsync() : _connection.LeaveAsync();
             }
@@ -448,6 +454,11 @@ namespace AlienFarms.Networking.Session
             }
 
             DropOfferForLeftSession(start);
+
+            if (start.ErrorKey == OnlineSessionErrorKeys.Kicked)
+            {
+                _channel.MarkKickedFrom(sessionId);
+            }
 
             // A cancellation (null key) or a transient failure keeps the offer for another try while it lasts.
             if (!start.IsSuccess && start.ErrorKey != null && !RejoinOfferRules.KeepsOfferAfterFailure(start.ErrorKey))
@@ -784,6 +795,18 @@ namespace AlienFarms.Networking.Session
 
         private void HandleSessionRemoved()
         {
+            ISession session = _subscribedSession;
+            string hostId = session?.Host;
+            bool hostStillPresent = !string.IsNullOrEmpty(hostId) && session.GetPlayer(hostId) != null;
+            string disconnectReason = _root.ResolveDisconnectReason();
+            // A closing host can still appear in the SDK's cached roster.
+            string key = KickRules.RemovalKey(disconnectReason == DisconnectReasons.Kicked,
+                hostStillPresent && disconnectReason != DisconnectReasons.HostDisconnected);
+            EndSessionRemotely(key, SessionExit.Forget);
+        }
+
+        private void HandleSessionDeleted()
+        {
             EndSessionRemotely(OnlineSessionErrorKeys.HostLeft, SessionExit.Forget);
         }
 
@@ -891,6 +914,12 @@ namespace AlienFarms.Networking.Session
 
             int operation = ++_operation;
             _droppedErrorKey = null;
+            if (errorKey == OnlineSessionErrorKeys.Kicked)
+            {
+                _channel.MarkKickedFrom(_subscribedSession?.Id);
+                ClearRejoinOffer();
+            }
+
             UnsubscribeSession();
             if (errorKey != null)
             {
@@ -1098,7 +1127,7 @@ namespace AlienFarms.Networking.Session
             session.PlayerJoined += HandlePlayerChanged;
             session.PlayerHasLeft += HandlePlayerLeft;
             session.RemovedFromSession += HandleSessionRemoved;
-            session.Deleted += HandleSessionRemoved;
+            session.Deleted += HandleSessionDeleted;
         }
 
         private void UnsubscribeSession()
@@ -1117,7 +1146,7 @@ namespace AlienFarms.Networking.Session
             session.PlayerJoined -= HandlePlayerChanged;
             session.PlayerHasLeft -= HandlePlayerLeft;
             session.RemovedFromSession -= HandleSessionRemoved;
-            session.Deleted -= HandleSessionRemoved;
+            session.Deleted -= HandleSessionDeleted;
         }
 
         private void SetMode(GameMode mode)

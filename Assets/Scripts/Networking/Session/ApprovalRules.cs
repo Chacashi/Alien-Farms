@@ -66,8 +66,9 @@ namespace AlienFarms.Networking.Session
         /// <param name="policy">Protocol, seats and reconnection grace.</param>
         /// <param name="seats">Player seats by index ((int)PlayerId - 1), as held by <see cref="ServerSlotDirectory"/>.</param>
         /// <param name="now">Server clock (s), the same one <see cref="PlayerSlot.DisconnectedAt"/> is written with.</param>
+        /// <param name="isBanned">The server expelled this identity from the current session.</param>
         public static ApprovalDecision Evaluate(bool payloadValid, in ConnectionPayload payload, in ApprovalPolicy policy,
-            ReadOnlySpan<PlayerSlot> seats, double now)
+            ReadOnlySpan<PlayerSlot> seats, double now, bool isBanned = false)
         {
             // Version first: an older client's payload has another layout, so it may not parse at all.
             if (payload.ProtocolVersion != policy.ProtocolVersion && (payloadValid || payload.ProtocolVersion != 0))
@@ -78,6 +79,11 @@ namespace AlienFarms.Networking.Session
             if (!payloadValid)
             {
                 return ApprovalDecision.Reject(ReasonInvalidPayload);
+            }
+
+            if (isBanned)
+            {
+                return ApprovalDecision.Reject(DisconnectReasons.Kicked);
             }
 
             if (payload.HasUgsPlayerId)

@@ -13,6 +13,7 @@ namespace AlienFarms.Networking.Session
         public const string RoomFull = "room_full";
         /// <summary>The same Unity Gaming Services player is already connected to this session (another device / window).</summary>
         public const string AlreadyConnected = "already_connected";
+        public const string Kicked = "kicked";
         public const string HostDisconnected = "host_disconnected";
         /// <summary>The declared UGS player id is not a member of the host's online session.</summary>
         public const string NotSessionMember = "not_session_member";
@@ -29,6 +30,7 @@ namespace AlienFarms.Networking.Session
                 || reason == ProtocolMismatch
                 || reason == RoomFull
                 || reason == AlreadyConnected
+                || reason == Kicked
                 || reason == HostDisconnected
                 || reason == NotSessionMember
                 || reason == ReconnectDenied
@@ -42,12 +44,17 @@ namespace AlienFarms.Networking.Session
         }
 
         /// <summary>
-        /// Reason of a pure client's drop: <paramref name="reason"/> normalized, except that a drop without a game reason
+        /// A kick notice takes precedence. Otherwise the pure client's drop reason is <paramref name="reason"/> normalized, except that a drop without a game reason
         /// after the host announced it was leaving (<see cref="LeaveNoticeMessenger.HostAnnouncedLeaving"/>) is
         /// <see cref="HostDisconnected"/>: the host's own reason message can be lost with the closing connection.
         /// </summary>
-        public static string Resolve(string reason, bool hostAnnouncedLeaving)
+        public static string Resolve(string reason, bool hostAnnouncedLeaving, bool kickNotice = false)
         {
+            if (kickNotice)
+            {
+                return Kicked;
+            }
+
             string normalized = Normalize(reason);
             return hostAnnouncedLeaving && normalized == ConnectionLost ? HostDisconnected : normalized;
         }

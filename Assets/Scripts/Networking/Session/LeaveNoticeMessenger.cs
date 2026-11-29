@@ -27,6 +27,8 @@ namespace AlienFarms.Networking.Session
         /// <summary>Named message the server sends to every client when the host leaves on purpose (version byte only).</summary>
         public const string HostLeavingMessageName = "AF.HostLeaving";
 
+        public const string KickedMessageName = "AF.Kicked";
+
         // Body: one version byte, so the message is never empty and can grow later.
         private const byte MessageVersion = 1;
         private const int MessageSize = sizeof(byte);
@@ -47,6 +49,8 @@ namespace AlienFarms.Networking.Session
         /// starts again; kept after it stops, so the drop callbacks can still read it).
         /// </summary>
         public bool HostAnnouncedLeaving => _hostAnnouncedLeaving;
+
+        public bool KickedNoticeReceived { get; private set; }
 
         /// <summary>
         /// Pure client: raised once per client run when the server's leaving notice arrives (before the drop). The stats
@@ -162,6 +166,33 @@ namespace AlienFarms.Networking.Session
             return sent;
         }
 
+        /// <summary>Server: sends the targeted kick notice while the remote client is still connected.</summary>
+        public void SendKickNotice(ulong clientId)
+        {
+            if (_manager == null || !_manager.IsServer || _manager.ShutdownInProgress
+                || clientId == NetworkManager.ServerClientId || !_manager.ConnectedClients.ContainsKey(clientId))
+            {
+                return;
+            }
+
+            CustomMessagingManager messaging = _manager.CustomMessagingManager;
+            if (messaging == null)
+            {
+                return;
+            }
+
+            var writer = new FastBufferWriter(MessageSize, Allocator.Temp);
+            try
+            {
+                writer.WriteValueSafe(MessageVersion);
+                messaging.SendNamedMessage(KickedMessageName, clientId, writer, NetworkDelivery.ReliableSequenced);
+            }
+            finally
+            {
+                writer.Dispose();
+            }
+        }
+
         private void HandleClientStarted()
         {
             ResetAnnouncement();
@@ -186,6 +217,7 @@ namespace AlienFarms.Networking.Session
 
             UnregisterClient();
             messaging.RegisterNamedMessageHandler(HostLeavingMessageName, HandleHostLeavingMessage);
+            messaging.RegisterNamedMessageHandler(KickedMessageName, HandleKickedMessage);
             _clientRegisteredOn = messaging;
         }
 
@@ -196,6 +228,7 @@ namespace AlienFarms.Networking.Session
             if (messaging != null)
             {
                 messaging.UnregisterNamedMessageHandler(HostLeavingMessageName);
+                messaging.UnregisterNamedMessageHandler(KickedMessageName);
             }
         }
 
@@ -210,10 +243,19 @@ namespace AlienFarms.Networking.Session
             ReceiveHostLeavingNotice();
         }
 
+        private void HandleKickedMessage(ulong senderClientId, FastBufferReader reader)
+        {
+            if (_manager != null && !_manager.IsServer && senderClientId == NetworkManager.ServerClientId)
+            {
+                KickedNoticeReceived = true;
+            }
+        }
+
         // A new client run: an earlier session's announcement no longer applies.
         internal void ResetAnnouncement()
         {
             _hostAnnouncedLeaving = false;
+            KickedNoticeReceived = false;
         }
 
         // Sets the flag and raises the event once per run (a repeated notice is ignored).

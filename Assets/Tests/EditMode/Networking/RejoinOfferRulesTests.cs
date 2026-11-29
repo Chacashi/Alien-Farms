@@ -21,6 +21,7 @@ namespace AlienFarms.Networking.Tests
             Assert.That(RejoinOfferRules.ShouldOffer(false, key, "session-id", "ABC123"), Is.True);
         }
 
+        [TestCase(OnlineSessionErrorKeys.Kicked)]
         [TestCase(OnlineSessionErrorKeys.HostLeft)]
         [TestCase(OnlineSessionErrorKeys.ReconnectDenied)]
         [TestCase(OnlineSessionErrorKeys.SessionFull)]
@@ -63,6 +64,7 @@ namespace AlienFarms.Networking.Tests
         [TestCase(OnlineSessionErrorKeys.RateLimited, true)]
         [TestCase(OnlineSessionErrorKeys.ServicesUnavailable, true)]
         [TestCase(OnlineSessionErrorKeys.SessionNotFound, false)]
+        [TestCase(OnlineSessionErrorKeys.Kicked, false)]
         [TestCase(OnlineSessionErrorKeys.HostLeft, false)]
         [TestCase(OnlineSessionErrorKeys.ReconnectDenied, false)]
         [TestCase(OnlineSessionErrorKeys.SessionFull, true)]
@@ -107,6 +109,7 @@ namespace AlienFarms.Networking.Tests
         [TestCase(OnlineSessionErrorKeys.NoConnection, false)]
         [TestCase(OnlineSessionErrorKeys.ServicesUnavailable, false)]
         [TestCase(OnlineSessionErrorKeys.RateLimited, false)]
+        [TestCase(OnlineSessionErrorKeys.Kicked, false)]
         [TestCase(OnlineSessionErrorKeys.JoinFailed, true)]
         [TestCase(OnlineSessionErrorKeys.SessionNotFound, true)]
         [TestCase(OnlineSessionErrorKeys.ConnectionFailed, true)]

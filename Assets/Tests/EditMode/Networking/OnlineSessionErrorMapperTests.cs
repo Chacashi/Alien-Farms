@@ -48,6 +48,7 @@ namespace AlienFarms.Networking.Tests
             }
         }
 
+        [TestCase(DisconnectReasons.Kicked, OnlineSessionErrorKeys.Kicked)]
         [TestCase(DisconnectReasons.RoomFull, OnlineSessionErrorKeys.SessionFull)]
         [TestCase(DisconnectReasons.ProtocolMismatch, OnlineSessionErrorKeys.ProtocolMismatch)]
         [TestCase(DisconnectReasons.AlreadyConnected, OnlineSessionErrorKeys.AlreadyConnected)]

@@ -10,6 +10,19 @@ namespace AlienFarms.Networking.Tests
     {
         private const float Grace = 20f;
 
+        [TestCase(DisconnectReasons.Kicked, false, true, false, true)]
+        [TestCase(DisconnectReasons.Kicked, true, true, false, false)]
+        [TestCase(DisconnectReasons.Kicked, false, false, false, false)]
+        [TestCase(DisconnectReasons.Kicked, false, true, true, false)]
+        [TestCase(DisconnectReasons.RoomFull, false, true, false, true)]
+        [TestCase(DisconnectReasons.NotSessionMember, false, true, false, false)]
+        public void ShouldRemoveRejectedMember_OnlyRemovesUnusedMembershipForFullOrKicked(
+            string reason, bool serverStopping, bool hasUgsId, bool ugsIdInUse, bool expected)
+        {
+            Assert.That(SeatGraceRules.ShouldRemoveRejectedMember(reason, serverStopping, hasUgsId, ugsIdInUse),
+                Is.EqualTo(expected));
+        }
+
         [TestCase(true, true, SeatDropOutcome.Left)]
         [TestCase(true, false, SeatDropOutcome.Left)]
         [TestCase(false, true, SeatDropOutcome.Reserved)]

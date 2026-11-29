@@ -6,6 +6,15 @@ namespace AlienFarms.Networking.Tests
     /// <summary>A pure client's drop reason: NGO's reason, or host_disconnected after the host's leaving notice (B1).</summary>
     public sealed class DisconnectReasonsResolveTests
     {
+        [TestCase(DisconnectReasons.Kicked, false, false)]
+        [TestCase(null, false, true)]
+        [TestCase("Transport timeout", false, true)]
+        [TestCase(DisconnectReasons.HostDisconnected, true, true)]
+        public void Resolve_KickReasonOrNotice_IsKicked(string raw, bool hostLeaving, bool kickNotice)
+        {
+            Assert.That(DisconnectReasons.Resolve(raw, hostLeaving, kickNotice), Is.EqualTo(DisconnectReasons.Kicked));
+        }
+
         [Test]
         public void Resolve_RawTransportDropAfterNotice_IsHostDisconnected()
         {

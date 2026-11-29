@@ -154,6 +154,8 @@ namespace AlienFarms.Networking.Session
                     return OnlineSessionErrorKeys.AlreadyConnected;
                 case DisconnectReasons.ProtocolMismatch:
                     return OnlineSessionErrorKeys.ProtocolMismatch;
+                case DisconnectReasons.Kicked:
+                    return OnlineSessionErrorKeys.Kicked;
                 case DisconnectReasons.HostDisconnected:
                     return OnlineSessionErrorKeys.HostLeft;
                 case DisconnectReasons.InvalidPayload:

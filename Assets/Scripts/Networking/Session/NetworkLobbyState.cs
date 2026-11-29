@@ -64,6 +64,8 @@ namespace AlienFarms.Networking.Session
         private bool _serverSubscribed;
         private bool _peerSubscribed;
 
+        internal OnlineLobbyPhase Phase => _phase.Value;
+
         private int RequiredSeats => Mathf.Min(_settings != null ? _settings.MaxPlayers : MaxSeats, MaxSeats);
 
         private int RosterCount => _roster != null ? _roster.Count : 0;
@@ -399,6 +401,16 @@ namespace AlienFarms.Networking.Session
             {
                 _lobbyChannel.SetReject(OnlineSessionErrorKeys.CannotStart);
                 return;
+            }
+
+            ConnectionApprovalHandler approval = _anchor.Approval;
+            foreach (PlayerSlot seat in slots.Seats)
+            {
+                if (seat.Connected && approval.IsBanned(seat.UgsPlayerId))
+                {
+                    _lobbyChannel.SetReject(OnlineSessionErrorKeys.Busy);
+                    return;
+                }
             }
 
             ulong hostClientId = NetworkManager.ServerClientId;
