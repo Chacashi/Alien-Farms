@@ -97,8 +97,6 @@ namespace AlienFarms.UI
         public const string ModeClassicName = "mode.classic.name";
         public const string ModeBlitzName = "mode.blitz.name";
         public const string ModeCalmName = "mode.calm.name";
-        public const string OnlineErrorKicked = OnlineSessionErrorKeys.Kicked;
-        public const string OnlineErrorNotReady = OnlineSessionErrorKeys.NotReady;
 
         public const string OnlineHubJoin = "online.hub.join";
         public const string OnlineJoinPrompt = "online.join.prompt";
@@ -262,6 +260,8 @@ namespace AlienFarms.UI
         public const string OnlineErrorCharacterTaken = OnlineSessionErrorKeys.CharacterTaken;
         public const string OnlineErrorNotSeated = OnlineSessionErrorKeys.NotSeated;
         public const string OnlineErrorCannotStart = OnlineSessionErrorKeys.CannotStart;
+        public const string OnlineErrorKicked = OnlineSessionErrorKeys.Kicked;
+        public const string OnlineErrorNotReady = OnlineSessionErrorKeys.NotReady;
         public const string OnlineErrorStartFailed = OnlineSessionErrorKeys.StartFailed;
 
         public const string ProfileTitleEdit = "profile.title.edit";

@@ -12,7 +12,7 @@ namespace AlienFarms.Networking.Session
     /// Networked online room (prefab LobbyState, spawned in MainMenu by <see cref="LobbyStateSpawner"/> on the host).
     /// The server owns the seats and picks (<see cref="LobbyRules"/> on a 2-entry mirror) and starts the match; every
     /// peer republishes the replicated state into the <see cref="OnlineLobbyChannel"/> the menu reads, and forwards the
-    /// menu's character requests to the server. Everything is event driven: no per-frame work.
+    /// menu's character and Ready requests to the server. Everything is event driven: no per-frame work.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(NetworkObject))]
@@ -37,7 +37,14 @@ namespace AlienFarms.Networking.Session
             + "against a stale Unavailable written while the session was still joining).")]
         private OnlineSessionChannel _session;
 
+        [SerializeField, Tooltip("Shared catalog for the replicated map and mode indices.")]
+        private LobbyConfigCatalog _catalog;
+
+        [SerializeField, Tooltip("Match session that receives the selected map and mode.")]
+        private MatchSession _matchSession;
+
         // Replicated state (server writes).
+        private readonly NetworkVariable<LobbyConfigState> _config = new NetworkVariable<LobbyConfigState>();
         private readonly NetworkList<LobbySlotEntry> _entries = new NetworkList<LobbySlotEntry>();
         private readonly NetworkVariable<OnlineLobbyPhase> _phase = new NetworkVariable<OnlineLobbyPhase>(OnlineLobbyPhase.Open);
 
@@ -77,24 +84,28 @@ namespace AlienFarms.Networking.Session
                 if (_lobbyChannel != null)
                 {
                     _lobbyChannel.StartRequested += ServerTryStart;
+                    _lobbyChannel.ConfigRequested += HandleConfigRequested;
                 }
 
                 _serverSubscribed = true;
                 _phase.Value = OnlineLobbyPhase.Open;
+                InitializeConfig();
                 ServerRebuild(0, false);
                 Debug.Log($"[{nameof(NetworkLobbyState)}] Room open ({_mirrorCount} seat(s)).", this);
             }
 
             _entries.OnListChanged += HandleEntriesChanged;
             _phase.OnValueChanged += HandlePhaseChanged;
+            _config.OnValueChanged += HandleConfigChanged;
             if (_lobbyChannel != null)
             {
                 _lobbyChannel.CharacterRequested += HandleCharacterRequested;
+                _lobbyChannel.ReadyRequested += HandleReadyRequested;
             }
 
             if (_session != null)
             {
-                _session.Changed += Publish;
+                _session.Changed += HandleSessionChanged;
             }
 
             _peerSubscribed = true;
@@ -102,10 +113,11 @@ namespace AlienFarms.Networking.Session
             // A refusal from a previous room must not show in this one.
             if (_lobbyChannel != null)
             {
+                _lobbyChannel.ClearReadyResetNotice();
                 _lobbyChannel.ClearReject();
             }
 
-            Publish();
+            HandleSessionChanged();
         }
 
         public override void OnNetworkDespawn()
@@ -163,15 +175,48 @@ namespace AlienFarms.Networking.Session
                 return;
             }
 
-            // Silent refusals (locked pick) have no key: nothing to report.
+            RejectRequest(result, sender);
+        }
+
+        private void HandleReadyRequested(bool ready)
+        {
+            if (IsSpawned)
+            {
+                SetReadyRpc(ready);
+            }
+        }
+
+        [Rpc(SendTo.Server, Delivery = RpcDelivery.Reliable, InvokePermission = RpcInvokePermission.Everyone)]
+        private void SetReadyRpc(bool ready, RpcParams rpcParams = default)
+        {
+            ulong sender = rpcParams.Receive.SenderClientId;
+            LobbyRequestResult result = LobbyRules.ApplyReady(_mirror, _mirrorCount, sender, ready,
+                _phase.Value == OnlineLobbyPhase.Open, NetworkManager.ServerClientId);
+
+            if (result == LobbyRequestResult.Accepted)
+            {
+                PushMirror();
+                if (ready)
+                {
+                    ReadyResetNoticeRpc(false, RpcTarget.Single(sender, RpcTargetUse.Temp));
+                }
+
+                return;
+            }
+
+            RejectRequest(result, sender);
+        }
+
+        private void RejectRequest(LobbyRequestResult result, ulong sender)
+        {
             if (LobbyRules.IsRejected(result) && LobbyRules.ToErrorKey(result) != null)
             {
-                CharacterRejectedRpc((byte)result, RpcTarget.Single(sender, RpcTargetUse.Temp));
+                RequestRejectedRpc((byte)result, RpcTarget.Single(sender, RpcTargetUse.Temp));
             }
         }
 
         [Rpc(SendTo.SpecifiedInParams, Delivery = RpcDelivery.Reliable, InvokePermission = RpcInvokePermission.Server)]
-        private void CharacterRejectedRpc(byte result, RpcParams rpcParams)
+        private void RequestRejectedRpc(byte result, RpcParams rpcParams)
         {
             if (_lobbyChannel != null)
             {
@@ -179,7 +224,98 @@ namespace AlienFarms.Networking.Session
             }
         }
 
+        // The server knows exactly whose Ready it reset. List and config deltas can arrive separately.
+        [Rpc(SendTo.SpecifiedInParams, Delivery = RpcDelivery.Reliable, InvokePermission = RpcInvokePermission.Server)]
+        private void ReadyResetNoticeRpc(bool showNotice, RpcParams rpcParams)
+        {
+            if (_lobbyChannel == null)
+            {
+                return;
+            }
+
+            if (showNotice)
+            {
+                _lobbyChannel.SetConfig(_lobbyChannel.Config, readyResetNotice: true);
+            }
+            else
+            {
+                _lobbyChannel.ClearReadyResetNotice();
+            }
+        }
+
         // ---------------------------------------------------------------- Server
+
+        private void InitializeConfig()
+        {
+            if (_catalog == null)
+            {
+                return;
+            }
+
+            bool hasPreference = _lobbyChannel != null && _lobbyChannel.HasPreferredConfig;
+            OnlineLobbyConfig preferred = hasPreference ? _lobbyChannel.PreferredConfig : default;
+            int map = _catalog.ClampMap(hasPreference ? preferred.MapIndex : -1);
+            int mode = _catalog.ClampMode(hasPreference ? preferred.ModeIndex : -1);
+            if (IsValidConfig(map, mode))
+            {
+                _config.Value = new LobbyConfigState((byte)map, (byte)mode, 1);
+            }
+        }
+
+        private void HandleConfigRequested(int map, int mode)
+        {
+            if (!IsHost || !IsSpawned)
+            {
+                return;
+            }
+
+            if (_phase.Value != OnlineLobbyPhase.Open)
+            {
+                _lobbyChannel.SetReject(OnlineSessionErrorKeys.Busy);
+                return;
+            }
+
+            if (!IsValidConfig(map, mode))
+            {
+                _lobbyChannel.SetReject(OnlineSessionErrorKeys.NotConfigured);
+                return;
+            }
+
+            LobbyConfigState current = _config.Value;
+            if (current.Revision != 0 && current.Map == map && current.Mode == mode)
+            {
+                return;
+            }
+
+            Span<ulong> resetClients = stackalloc ulong[MaxSeats];
+            int resetCount = 0;
+            for (int i = 0; i < _mirrorCount; i++)
+            {
+                if (_mirror[i].IsReady)
+                {
+                    resetClients[resetCount++] = _mirror[i].ClientId;
+                }
+            }
+
+            LobbyRules.ResetReady(_mirror, _mirrorCount);
+            PushMirror();
+
+            ushort revision = current.Revision == ushort.MaxValue ? (ushort)1 : (ushort)(current.Revision + 1);
+            _config.Value = new LobbyConfigState((byte)map, (byte)mode, revision);
+
+            for (int i = 0; i < resetCount; i++)
+            {
+                ReadyResetNoticeRpc(true, RpcTarget.Single(resetClients[i], RpcTargetUse.Temp));
+            }
+        }
+
+        private bool IsValidConfig(int map, int mode)
+        {
+            return _catalog != null
+                && (uint)map <= byte.MaxValue && (uint)mode <= byte.MaxValue
+                && _catalog.ClampMap(map) == map && _catalog.ClampMode(mode) == mode
+                && _catalog.GetMap(map) != null && _catalog.GetMode(mode) != null;
+        }
 
         private void HandleClientConnected(ulong clientId)
         {
@@ -259,9 +395,17 @@ namespace AlienFarms.Networking.Session
             }
 
             ServerSlotDirectory slots = _anchor != null ? _anchor.Slots : null;
-            if (slots == null || !LobbyRules.CanStart(_mirror, _mirrorCount, RequiredSeats))
+            if (slots == null)
             {
                 _lobbyChannel.SetReject(OnlineSessionErrorKeys.CannotStart);
+                return;
+            }
+
+            ulong hostClientId = NetworkManager.ServerClientId;
+            if (!LobbyRules.CanStart(_mirror, _mirrorCount, RequiredSeats, hostClientId))
+            {
+                LobbyRequestResult result = LobbyRules.EvaluateStart(_mirror, _mirrorCount, RequiredSeats, hostClientId);
+                _lobbyChannel.SetReject(LobbyRules.ToErrorKey(result));
                 return;
             }
 
@@ -274,6 +418,7 @@ namespace AlienFarms.Networking.Session
                 }
             }
 
+            ApplyMatchRules(_config.Value);
             _phase.Value = OnlineLobbyPhase.Starting;
             NetworkSceneLoader loader = _anchor.SceneLoader;
             if (loader == null || !loader.LoadGameplay())
@@ -301,6 +446,40 @@ namespace AlienFarms.Networking.Session
         private void HandlePhaseChanged(OnlineLobbyPhase previous, OnlineLobbyPhase current)
         {
             Publish();
+        }
+
+        private void HandleSessionChanged()
+        {
+            Publish();
+            PublishConfig(_config.Value);
+        }
+
+        private void HandleConfigChanged(LobbyConfigState previous, LobbyConfigState current)
+        {
+            PublishConfig(current);
+        }
+
+        private void PublishConfig(LobbyConfigState config)
+        {
+            if (!IsSpawned || config.Revision == 0)
+            {
+                return;
+            }
+
+            ApplyMatchRules(config);
+            if (_lobbyChannel != null)
+            {
+                var published = new OnlineLobbyConfig(config.Map, config.Mode, config.Revision);
+                _lobbyChannel.SetConfig(published, _lobbyChannel.ReadyResetNotice);
+            }
+        }
+
+        private void ApplyMatchRules(LobbyConfigState config)
+        {
+            if (config.Revision != 0 && _matchSession != null && IsValidConfig(config.Map, config.Mode))
+            {
+                _matchSession.SetMatchRules(config.Map, config.Mode);
+            }
         }
 
         private void Publish()
@@ -333,10 +512,10 @@ namespace AlienFarms.Networking.Session
 
                 int character = entry.HasCharacter ? entry.CharacterIndex : OnlineLobbySeat.NoCharacter;
                 _publishSeats[i] = new OnlineLobbySeat(entry.Id, character, _names[i], isLocal,
-                    entry.ClientId == NetworkManager.ServerClientId);
+                    entry.ClientId == NetworkManager.ServerClientId, entry.IsReady);
             }
 
-            bool canStart = LobbyRules.CanStart(_publishEntries, count, RequiredSeats);
+            bool canStart = LobbyRules.CanStart(_publishEntries, count, RequiredSeats, NetworkManager.ServerClientId);
 
             _lobbyChannel.SetPhase(_phase.Value);
             _lobbyChannel.SetSeats(_publishSeats, count, localId, canStart);
@@ -356,6 +535,7 @@ namespace AlienFarms.Networking.Session
                 if (_lobbyChannel != null)
                 {
                     _lobbyChannel.StartRequested -= ServerTryStart;
+                    _lobbyChannel.ConfigRequested -= HandleConfigRequested;
                 }
             }
 
@@ -364,14 +544,16 @@ namespace AlienFarms.Networking.Session
                 _peerSubscribed = false;
                 _entries.OnListChanged -= HandleEntriesChanged;
                 _phase.OnValueChanged -= HandlePhaseChanged;
+                _config.OnValueChanged -= HandleConfigChanged;
                 if (_lobbyChannel != null)
                 {
                     _lobbyChannel.CharacterRequested -= HandleCharacterRequested;
+                    _lobbyChannel.ReadyRequested -= HandleReadyRequested;
                 }
 
                 if (_session != null)
                 {
-                    _session.Changed -= Publish;
+                    _session.Changed -= HandleSessionChanged;
                 }
             }
         }
@@ -396,6 +578,16 @@ namespace AlienFarms.Networking.Session
             if (_lobbyChannel == null)
             {
                 Debug.LogWarning($"[{nameof(NetworkLobbyState)}] Missing OnlineLobbyChannel on '{name}'.", this);
+            }
+
+            if (_catalog == null)
+            {
+                Debug.LogWarning($"[{nameof(NetworkLobbyState)}] Missing LobbyConfigCatalog on '{name}'.", this);
+            }
+
+            if (_matchSession == null)
+            {
+                Debug.LogWarning($"[{nameof(NetworkLobbyState)}] Missing MatchSession on '{name}'.", this);
             }
         }
     }

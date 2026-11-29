@@ -10,10 +10,10 @@ namespace AlienFarms.Networking.Tests
     public sealed class LobbySlotEntrySerializationTests
     {
         [Test]
-        public void EmptyName_Is14Bytes()
+        public void EmptyName_Is15Bytes()
         {
-            // byte id + ulong client + byte character + uint name length.
-            Assert.That(Serialize(new LobbySlotEntry()).Length, Is.EqualTo(14));
+            // byte id + ulong client + byte character + uint name length + bool Ready.
+            Assert.That(Serialize(new LobbySlotEntry()).Length, Is.EqualTo(15));
         }
 
         [Test]
@@ -21,7 +21,7 @@ namespace AlienFarms.Networking.Tests
         {
             var entry = new LobbySlotEntry(PlayerId.Player1, 0, 0, new FixedString32Bytes("Ana"));
 
-            Assert.That(Serialize(entry).Length, Is.EqualTo(14 + 3));
+            Assert.That(Serialize(entry).Length, Is.EqualTo(15 + 3));
         }
 
         [Test]
@@ -29,7 +29,7 @@ namespace AlienFarms.Networking.Tests
         {
             var name = new FixedString32Bytes();
             name.CopyFromTruncated("ÑandúÑandúÑandúÑandúÑandú-long-name");
-            var entry = new LobbySlotEntry(PlayerId.Player2, ulong.MaxValue, 254, name);
+            var entry = new LobbySlotEntry(PlayerId.Player2, ulong.MaxValue, 254, name, isReady: true);
 
             LobbySlotEntry result = RoundTrip(entry);
 
@@ -37,6 +37,7 @@ namespace AlienFarms.Networking.Tests
             Assert.That(result.ClientId, Is.EqualTo(ulong.MaxValue));
             Assert.That(result.CharacterIndex, Is.EqualTo(254));
             Assert.That(result.DisplayName, Is.EqualTo(name));
+            Assert.That(result.IsReady, Is.True);
             Assert.That(result, Is.EqualTo(entry));
         }
 
@@ -48,6 +49,7 @@ namespace AlienFarms.Networking.Tests
             LobbySlotEntry result = RoundTrip(entry);
 
             Assert.That(result.HasCharacter, Is.False);
+            Assert.That(result.IsReady, Is.False);
             Assert.That(result.CharacterIndex, Is.EqualTo(PlayerSlot.NoCharacter));
         }
 
@@ -71,6 +73,7 @@ namespace AlienFarms.Networking.Tests
             Assert.That(entry.Equals(new LobbySlotEntry(PlayerId.Player1, 6, 1, name)), Is.False);
             Assert.That(entry.Equals(new LobbySlotEntry(PlayerId.Player1, 5, 2, name)), Is.False);
             Assert.That(entry.Equals(new LobbySlotEntry(PlayerId.Player1, 5, 1, new FixedString32Bytes("Bob"))), Is.False);
+            Assert.That(entry.Equals(entry.WithReady(true)), Is.False);
             Assert.That(entry.Equals((object)entry), Is.True);
             Assert.That(entry.Equals(null), Is.False);
         }

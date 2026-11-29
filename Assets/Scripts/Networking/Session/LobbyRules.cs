@@ -48,8 +48,7 @@ namespace AlienFarms.Networking.Session
                 return LobbyRequestResult.Unchanged;
             }
 
-            // Picking is being ready: a held pick is locked until it is released (same as the local selection).
-            if (entry.HasCharacter)
+            if (entry.IsReady)
             {
                 return LobbyRequestResult.RejectedLocked;
             }
@@ -76,6 +75,68 @@ namespace AlienFarms.Networking.Session
             return result;
         }
 
+        public static LobbyRequestResult EvaluateReady(LobbySlotEntry[] entries, int count, ulong senderClientId,
+            bool ready, bool isOpen, ulong hostClientId)
+        {
+            if (!isOpen)
+            {
+                return LobbyRequestResult.RejectedClosed;
+            }
+
+            if (senderClientId == hostClientId)
+            {
+                return LobbyRequestResult.RejectedHost;
+            }
+
+            int seat = IndexOfClient(entries, count, senderClientId);
+            if (seat < 0)
+            {
+                return LobbyRequestResult.RejectedNotSeated;
+            }
+
+            LobbySlotEntry entry = entries[seat];
+            if (ready && !entry.HasCharacter)
+            {
+                return LobbyRequestResult.RejectedNoCharacter;
+            }
+
+            return entry.IsReady == ready ? LobbyRequestResult.Unchanged : LobbyRequestResult.Accepted;
+        }
+
+        public static LobbyRequestResult ApplyReady(LobbySlotEntry[] entries, int count, ulong senderClientId,
+            bool ready, bool isOpen, ulong hostClientId)
+        {
+            LobbyRequestResult result = EvaluateReady(entries, count, senderClientId, ready, isOpen, hostClientId);
+            if (result == LobbyRequestResult.Accepted)
+            {
+                int seat = IndexOfClient(entries, count, senderClientId);
+                entries[seat] = entries[seat].WithReady(ready);
+            }
+
+            return result;
+        }
+
+        public static int ResetReady(LobbySlotEntry[] entries, int count)
+        {
+            if (entries == null)
+            {
+                return 0;
+            }
+
+            int changed = 0;
+            count = ClampCount(entries, count);
+            for (int i = 0; i < count; i++)
+            {
+                if (entries[i].IsReady)
+                {
+                    entries[i] = entries[i].WithReady(false);
+                    changed++;
+                }
+            }
+
+            return changed;
+        }
+
         /// <summary>True when a seat other than <paramref name="except"/> already holds character <paramref name="index"/>.</summary>
         public static bool IsTaken(LobbySlotEntry[] entries, int count, byte index, PlayerId except)
         {
@@ -97,43 +158,57 @@ namespace AlienFarms.Networking.Session
         }
 
         /// <summary>
-        /// True when exactly <paramref name="requiredSeats"/> seats are taken and every one has a pick, all distinct.
+        /// True when all <paramref name="requiredSeats"/> seats have distinct picks and every guest is Ready.
         /// </summary>
-        public static bool CanStart(LobbySlotEntry[] entries, int count, int requiredSeats)
+        public static bool CanStart(LobbySlotEntry[] entries, int count, int requiredSeats, ulong hostClientId)
+        {
+            return EvaluateStart(entries, count, requiredSeats, hostClientId) == LobbyRequestResult.Accepted;
+        }
+
+        internal static LobbyRequestResult EvaluateStart(LobbySlotEntry[] entries, int count, int requiredSeats,
+            ulong hostClientId)
         {
             if (entries == null || requiredSeats <= 0)
             {
-                return false;
+                return LobbyRequestResult.RejectedNoCharacter;
             }
 
             count = ClampCount(entries, count);
             if (count != requiredSeats)
             {
-                return false;
+                return LobbyRequestResult.RejectedNoCharacter;
             }
 
             for (int i = 0; i < count; i++)
             {
-                if (!entries[i].HasCharacter)
+                if (entries[i].Id == PlayerId.None || !entries[i].HasCharacter)
                 {
-                    return false;
+                    return LobbyRequestResult.RejectedNoCharacter;
                 }
 
                 for (int j = i + 1; j < count; j++)
                 {
                     if (entries[j].CharacterIndex == entries[i].CharacterIndex)
                     {
-                        return false;
+                        return LobbyRequestResult.RejectedNoCharacter;
                     }
                 }
             }
 
-            return true;
+            for (int i = 0; i < count; i++)
+            {
+                if (entries[i].ClientId != hostClientId && !entries[i].IsReady)
+                {
+                    return LobbyRequestResult.RejectedNotReady;
+                }
+            }
+
+            return LobbyRequestResult.Accepted;
         }
 
         /// <summary>
         /// Rebuilds the room from the server seats into <paramref name="output"/> (seat order, occupied and connected
-        /// seats only). A pick survives only while the same client keeps the same seat; a new client or a freed seat
+        /// seats only). Pick and Ready survive while the same client keeps the same seat. A new client
         /// starts without a character. Returns the number of entries written.
         /// </summary>
         public static int Reconcile(LobbySlotEntry[] current, int count, ReadOnlySpan<PlayerSlot> seats, LobbySlotEntry[] output)
@@ -154,16 +229,18 @@ namespace AlienFarms.Networking.Session
                 }
 
                 byte character = PlayerSlot.NoCharacter;
+                bool isReady = false;
                 for (int j = 0; j < count; j++)
                 {
                     if (current[j].Id == seat.Id && current[j].ClientId == seat.ClientId)
                     {
                         character = current[j].CharacterIndex;
+                        isReady = current[j].IsReady;
                         break;
                     }
                 }
 
-                output[written++] = new LobbySlotEntry(seat.Id, seat.ClientId, character, seat.DisplayName);
+                output[written++] = new LobbySlotEntry(seat.Id, seat.ClientId, character, seat.DisplayName, isReady);
             }
 
             for (int i = written; i < output.Length; i++)
@@ -182,14 +259,17 @@ namespace AlienFarms.Networking.Session
                 case LobbyRequestResult.Accepted:
                 case LobbyRequestResult.Released:
                 case LobbyRequestResult.Unchanged:
-                // Locked pick: the menu disables the cards while holding one, so only a race or a tampered client gets
-                // here. Refused silently (no error to show, the seat keeps its pick).
                 case LobbyRequestResult.RejectedLocked:
+                case LobbyRequestResult.RejectedHost:
                     return null;
                 case LobbyRequestResult.RejectedNotSeated:
                     return OnlineSessionErrorKeys.NotSeated;
                 case LobbyRequestResult.RejectedTaken:
                     return OnlineSessionErrorKeys.CharacterTaken;
+                case LobbyRequestResult.RejectedNotReady:
+                    return OnlineSessionErrorKeys.NotReady;
+                case LobbyRequestResult.RejectedNoCharacter:
+                    return OnlineSessionErrorKeys.CannotStart;
                 case LobbyRequestResult.RejectedClosed:
                     return OnlineSessionErrorKeys.Busy;
                 default:

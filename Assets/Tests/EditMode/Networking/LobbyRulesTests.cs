@@ -49,20 +49,18 @@ namespace AlienFarms.Networking.Tests
         }
 
         [Test]
-        public void Request_OtherCharacterWhileHoldingOne_IsLocked()
+        public void Request_OtherCharacterWhileReady_IsLocked()
         {
-            LobbySlotEntry[] entries = Room(3, None);
+            LobbySlotEntry[] entries = Room(3, 1, guestReady: true);
 
-            Assert.That(LobbyRules.ApplyRequest(entries, 2, HostClient, 0, Roster, true), Is.EqualTo(LobbyRequestResult.RejectedLocked));
-            Assert.That(entries[0].CharacterIndex, Is.EqualTo(3));
+            Assert.That(LobbyRules.ApplyRequest(entries, 2, GuestClient, 0, Roster, true), Is.EqualTo(LobbyRequestResult.RejectedLocked));
+            Assert.That(entries[1].CharacterIndex, Is.EqualTo(1));
         }
 
         [Test]
-        public void Request_ReleaseThenOtherCharacter_IsAccepted()
+        public void Request_OtherCharacterWhileUnready_IsAccepted()
         {
             LobbySlotEntry[] entries = Room(3, None);
-
-            LobbyRules.ApplyRequest(entries, 2, HostClient, LobbyRules.Release, Roster, true);
 
             Assert.That(LobbyRules.ApplyRequest(entries, 2, HostClient, 0, Roster, true), Is.EqualTo(LobbyRequestResult.Accepted));
             Assert.That(entries[0].CharacterIndex, Is.EqualTo(0));
@@ -71,12 +69,13 @@ namespace AlienFarms.Networking.Tests
         [Test]
         public void Request_Release_FreesThePick()
         {
-            LobbySlotEntry[] entries = Room(2, None);
+            LobbySlotEntry[] entries = Room(None, 2, guestReady: true);
 
-            LobbyRequestResult result = LobbyRules.ApplyRequest(entries, 2, HostClient, LobbyRules.Release, Roster, true);
+            LobbyRequestResult result = LobbyRules.ApplyRequest(entries, 2, GuestClient, LobbyRules.Release, Roster, true);
 
             Assert.That(result, Is.EqualTo(LobbyRequestResult.Released));
-            Assert.That(entries[0].HasCharacter, Is.False);
+            Assert.That(entries[1].HasCharacter, Is.False);
+            Assert.That(entries[1].IsReady, Is.False);
         }
 
         [Test]
@@ -166,44 +165,92 @@ namespace AlienFarms.Networking.Tests
             Assert.That(LobbyRules.IsTaken(entries, 0, 1, PlayerId.Player2), Is.False);
         }
 
+        // ---------------------------------------------------------------- Ready
+
+        [TestCase(HostClient, 1, true, true, LobbyRequestResult.RejectedHost)]
+        [TestCase(UnseatedClient, 1, true, true, LobbyRequestResult.RejectedNotSeated)]
+        [TestCase(GuestClient, 1, true, false, LobbyRequestResult.RejectedClosed)]
+        [TestCase(GuestClient, None, true, true, LobbyRequestResult.RejectedNoCharacter)]
+        [TestCase(GuestClient, None, false, true, LobbyRequestResult.Unchanged)]
+        [TestCase(GuestClient, 1, true, true, LobbyRequestResult.Accepted)]
+        public void EvaluateReady_ValidatesRequest(ulong sender, int character, bool ready, bool open,
+            LobbyRequestResult expected)
+        {
+            LobbySlotEntry[] entries = Room(0, (byte)character);
+
+            Assert.That(LobbyRules.EvaluateReady(entries, 2, sender, ready, open, HostClient), Is.EqualTo(expected));
+            Assert.That(entries[1].IsReady, Is.False);
+        }
+
+        [Test]
+        public void ApplyReady_TogglesAndTreatsRepeatedReadyAsUnchanged()
+        {
+            LobbySlotEntry[] entries = Room(0, 1);
+
+            Assert.That(LobbyRules.ApplyReady(entries, 2, GuestClient, true, true, HostClient), Is.EqualTo(LobbyRequestResult.Accepted));
+            Assert.That(entries[1].IsReady, Is.True);
+            Assert.That(LobbyRules.ApplyReady(entries, 2, GuestClient, true, true, HostClient), Is.EqualTo(LobbyRequestResult.Unchanged));
+            Assert.That(LobbyRules.ApplyReady(entries, 2, GuestClient, false, true, HostClient), Is.EqualTo(LobbyRequestResult.Accepted));
+            Assert.That(entries[1].IsReady, Is.False);
+        }
+
+        [Test]
+        public void ResetReady_CountsChangesAndPreservesPicks()
+        {
+            LobbySlotEntry[] entries = Room(0, 1, guestReady: true);
+
+            Assert.That(LobbyRules.ResetReady(entries, 1), Is.Zero);
+            Assert.That(entries[1].IsReady, Is.True);
+            Assert.That(LobbyRules.ResetReady(entries, 2), Is.EqualTo(1));
+            Assert.That(entries[1].IsReady, Is.False);
+            Assert.That(entries[1].CharacterIndex, Is.EqualTo(1));
+            Assert.That(LobbyRules.ResetReady(entries, 2), Is.Zero);
+        }
+
         // ---------------------------------------------------------------- CanStart
 
         [Test]
         public void CanStart_NoSeats_False()
         {
-            Assert.That(LobbyRules.CanStart(new LobbySlotEntry[2], 0, 2), Is.False);
+            Assert.That(LobbyRules.CanStart(new LobbySlotEntry[2], 0, 2, HostClient), Is.False);
         }
 
         [Test]
         public void CanStart_OneSeatWithPick_False()
         {
-            Assert.That(LobbyRules.CanStart(Room(0, None), 1, 2), Is.False);
+            Assert.That(LobbyRules.CanStart(Room(0, None), 1, 2, HostClient), Is.False);
         }
 
         [Test]
         public void CanStart_TwoSeatsDistinctPicks_True()
         {
-            Assert.That(LobbyRules.CanStart(Room(0, 2), 2, 2), Is.True);
+            Assert.That(LobbyRules.CanStart(Room(0, 2, guestReady: true), 2, 2, HostClient), Is.True);
         }
 
         [Test]
         public void CanStart_TwoSeatsOneWithoutPick_False()
         {
-            Assert.That(LobbyRules.CanStart(Room(0, None), 2, 2), Is.False);
+            Assert.That(LobbyRules.CanStart(Room(0, None), 2, 2, HostClient), Is.False);
         }
 
         [Test]
         public void CanStart_TwoSeatsSamePick_False()
         {
-            Assert.That(LobbyRules.CanStart(Room(1, 1), 2, 2), Is.False);
+            Assert.That(LobbyRules.CanStart(Room(1, 1, guestReady: true), 2, 2, HostClient), Is.False);
         }
 
         [Test]
         public void CanStart_InvalidArguments_False()
         {
-            Assert.That(LobbyRules.CanStart(null, 2, 2), Is.False);
-            Assert.That(LobbyRules.CanStart(Room(0, 1), 2, 0), Is.False);
-            Assert.That(LobbyRules.CanStart(Room(0, 1), 5, 2), Is.True, "Count is clamped to the buffer length.");
+            Assert.That(LobbyRules.CanStart(null, 2, 2, HostClient), Is.False);
+            Assert.That(LobbyRules.CanStart(Room(0, 1), 2, 0, HostClient), Is.False);
+            Assert.That(LobbyRules.CanStart(Room(0, 1, guestReady: true), 5, 2, HostClient), Is.True, "Count is clamped to the buffer length.");
+        }
+
+        [Test]
+        public void CanStart_GuestMustBeReady()
+        {
+            Assert.That(LobbyRules.CanStart(Room(0, 1), 2, 2, HostClient), Is.False);
         }
 
         // ---------------------------------------------------------------- Reconcile
@@ -211,7 +258,7 @@ namespace AlienFarms.Networking.Tests
         [Test]
         public void Reconcile_SameClientsKeepTheirPicks()
         {
-            LobbySlotEntry[] current = Room(1, 3);
+            LobbySlotEntry[] current = Room(1, 3, guestReady: true);
             var output = new LobbySlotEntry[2];
 
             int count = LobbyRules.Reconcile(current, 2, Seats(Seat(PlayerId.Player1, HostClient), Seat(PlayerId.Player2, GuestClient)), output);
@@ -219,6 +266,7 @@ namespace AlienFarms.Networking.Tests
             Assert.That(count, Is.EqualTo(2));
             Assert.That(output[0].CharacterIndex, Is.EqualTo(1));
             Assert.That(output[1].CharacterIndex, Is.EqualTo(3));
+            Assert.That(output[1].IsReady, Is.True);
             Assert.That(output[1].ClientId, Is.EqualTo(GuestClient));
             Assert.That(output[1].DisplayName.ToString(), Is.EqualTo("Guest"));
         }
@@ -226,7 +274,7 @@ namespace AlienFarms.Networking.Tests
         [Test]
         public void Reconcile_FreedSeat_DropsEntryAndPick()
         {
-            LobbySlotEntry[] current = Room(1, 3);
+            LobbySlotEntry[] current = Room(1, 3, guestReady: true);
             var output = new LobbySlotEntry[2];
 
             int count = LobbyRules.Reconcile(current, 2, Seats(Seat(PlayerId.Player1, HostClient), default), output);
@@ -239,13 +287,14 @@ namespace AlienFarms.Networking.Tests
         [Test]
         public void Reconcile_NewClientInSeat_StartsWithoutCharacter()
         {
-            LobbySlotEntry[] current = Room(1, 3);
+            LobbySlotEntry[] current = Room(1, 3, guestReady: true);
             var output = new LobbySlotEntry[2];
 
             int count = LobbyRules.Reconcile(current, 2, Seats(Seat(PlayerId.Player1, HostClient), Seat(PlayerId.Player2, 42)), output);
 
             Assert.That(count, Is.EqualTo(2));
             Assert.That(output[1].ClientId, Is.EqualTo(42));
+            Assert.That(output[1].IsReady, Is.False);
             Assert.That(output[1].HasCharacter, Is.False);
             Assert.That(output[0].CharacterIndex, Is.EqualTo(1));
         }
@@ -303,6 +352,9 @@ namespace AlienFarms.Networking.Tests
         [TestCase(LobbyRequestResult.RejectedClosed, OnlineSessionErrorKeys.Busy)]
         [TestCase(LobbyRequestResult.RejectedLocked, null)]
         [TestCase(LobbyRequestResult.RejectedOutOfRange, OnlineSessionErrorKeys.Unknown)]
+        [TestCase(LobbyRequestResult.RejectedNotReady, OnlineSessionErrorKeys.NotReady)]
+        [TestCase(LobbyRequestResult.RejectedNoCharacter, OnlineSessionErrorKeys.CannotStart)]
+        [TestCase(LobbyRequestResult.RejectedHost, null)]
         [TestCase((LobbyRequestResult)200, OnlineSessionErrorKeys.Unknown)]
         public void ToErrorKey_MapsEveryResult(LobbyRequestResult result, string expected)
         {
@@ -322,12 +374,12 @@ namespace AlienFarms.Networking.Tests
 
         // ---------------------------------------------------------------- Helpers
 
-        private static LobbySlotEntry[] Room(byte hostCharacter, byte guestCharacter)
+        private static LobbySlotEntry[] Room(byte hostCharacter, byte guestCharacter, bool guestReady = false)
         {
             return new[]
             {
                 new LobbySlotEntry(PlayerId.Player1, HostClient, hostCharacter, new FixedString32Bytes("Host")),
-                new LobbySlotEntry(PlayerId.Player2, GuestClient, guestCharacter, new FixedString32Bytes("Guest"))
+                new LobbySlotEntry(PlayerId.Player2, GuestClient, guestCharacter, new FixedString32Bytes("Guest"), guestReady)
             };
         }
 

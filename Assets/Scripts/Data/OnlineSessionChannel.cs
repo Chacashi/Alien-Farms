@@ -108,7 +108,7 @@ namespace AlienFarms.Data
         public string DisplayName => IsCurrent ? _displayName ?? string.Empty : string.Empty;
         public string AvatarId => IsCurrent ? _avatarId ?? string.Empty : string.Empty;
 
-        public string RoomName => IsCurrent ? _roomName : null;
+        public string RoomName => IsCurrent ? _roomName ?? string.Empty : string.Empty;
         public bool IsPublic => IsCurrent && _isPublic;
         public int MaxPlayers => IsCurrent ? _maxPlayers : 0;
 

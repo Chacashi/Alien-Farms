@@ -31,6 +31,7 @@ namespace AlienFarms.Data
 
         [NonSerialized] private OnlineLobbyConfig _config;
         [NonSerialized] private OnlineLobbyConfig _preferredConfig;
+        [NonSerialized] private bool _hasPreferredConfig;
         [NonSerialized] private bool _readyResetNotice;
 
         /// <summary>Raised after any state change (phase, seats, local role, start flag, reject).</summary>
@@ -53,7 +54,7 @@ namespace AlienFarms.Data
         /// <summary>Seat held by this machine; <see cref="PlayerId.None"/> while not seated yet.</summary>
         public PlayerId LocalPlayerId => IsCurrent ? _localPlayerId : PlayerId.None;
 
-        /// <summary>True when the match can start (computed by the publisher: two seats with distinct picks).</summary>
+        /// <summary>True when the match can start (computed by the publisher: two seats with distinct picks and a Ready guest).</summary>
         public bool CanStart => IsCurrent && _canStart;
 
         /// <summary>Localization key of the last refused request (<see cref="OnlineSessionErrorKeys"/>), null when none.</summary>
@@ -63,6 +64,7 @@ namespace AlienFarms.Data
 
         public OnlineLobbyConfig Config => IsCurrent ? _config : default;
         public OnlineLobbyConfig PreferredConfig => IsCurrent ? _preferredConfig : default;
+        public bool HasPreferredConfig => IsCurrent && _hasPreferredConfig;
         public bool ReadyResetNotice => IsCurrent && _readyResetNotice;
 
         private bool IsCurrent => _generation == s_generation;
@@ -140,7 +142,7 @@ namespace AlienFarms.Data
             Action<bool> request = ReadyRequested;
             if (request == null)
             {
-                return false;
+                return Reject(OnlineSessionErrorKeys.NotConfigured);
             }
 
             ClearReject();
@@ -178,12 +180,13 @@ namespace AlienFarms.Data
         {
             EnsureCurrent();
             var config = new OnlineLobbyConfig(mapIndex, modeIndex);
-            if (_preferredConfig.Equals(config))
+            if (_hasPreferredConfig && _preferredConfig.Equals(config))
             {
                 return;
             }
 
             _preferredConfig = config;
+            _hasPreferredConfig = true;
             Changed?.Invoke();
         }
 
@@ -198,6 +201,11 @@ namespace AlienFarms.Data
             _config = config;
             _readyResetNotice = readyResetNotice;
             Changed?.Invoke();
+        }
+
+        public void ClearReadyResetNotice()
+        {
+            SetConfig(Config, readyResetNotice: false);
         }
 
         // ---- State (network lobby side) ----
@@ -306,9 +314,10 @@ namespace AlienFarms.Data
 
         private bool ClearConfigData()
         {
-            bool changed = !_config.Equals(default) || !_preferredConfig.Equals(default) || _readyResetNotice;
+            bool changed = !_config.Equals(default) || _hasPreferredConfig || _readyResetNotice;
             _config = default;
             _preferredConfig = default;
+            _hasPreferredConfig = false;
             _readyResetNotice = false;
             return changed;
         }

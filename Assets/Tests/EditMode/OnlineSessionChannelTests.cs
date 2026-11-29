@@ -635,7 +635,7 @@ namespace AlienFarms.Tests
             _channel.MarkKickedFrom("Room-1");
 
             Assert.That(_channel.TrySetStatus(OnlineSessionStatus.Ready), Is.True);
-            Assert.That(_channel.RoomName, Is.Null);
+            Assert.That(_channel.RoomName, Is.Empty);
             Assert.That(_channel.IsPublic, Is.False);
             Assert.That(_channel.MaxPlayers, Is.Zero);
             Assert.That(_channel.WasKickedFrom("Room-1"), Is.True);

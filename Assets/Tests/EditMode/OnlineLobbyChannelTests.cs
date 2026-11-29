@@ -19,6 +19,7 @@ namespace AlienFarms.Tests
         public void NewRequests_RequireListenersAndForwardPayloads()
         {
             Assert.That(_channel.RequestReady(true), Is.False);
+            Assert.That(_channel.LastRejectKey, Is.EqualTo(OnlineSessionErrorKeys.NotConfigured));
             Assert.That(_channel.RequestKick(PlayerId.Player2), Is.False);
             Assert.That(_channel.RequestConfig(1, 2), Is.False);
 
@@ -33,6 +34,7 @@ namespace AlienFarms.Tests
             Assert.That(_channel.RequestKick(PlayerId.Player2), Is.True);
             Assert.That(_channel.RequestConfig(1, 2), Is.True);
             Assert.That(ready, Is.True);
+            Assert.That(_channel.HasReject, Is.False);
             Assert.That(kicked, Is.EqualTo(PlayerId.Player2));
             Assert.That(config, Is.EqualTo((1, 2)));
         }
@@ -51,7 +53,37 @@ namespace AlienFarms.Tests
             _channel.SetPhase(OnlineLobbyPhase.Unavailable);
             Assert.That(_channel.Config, Is.EqualTo(default(OnlineLobbyConfig)));
             Assert.That(_channel.PreferredConfig, Is.EqualTo(default(OnlineLobbyConfig)));
+            Assert.That(_channel.HasPreferredConfig, Is.False);
             Assert.That(_channel.ReadyResetNotice, Is.False);
+        }
+
+        [Test]
+        public void SetPreferredConfig_ZeroIndicesAreAnExplicitPreference()
+        {
+            Assert.That(_channel.HasPreferredConfig, Is.False);
+
+            _channel.SetPreferredConfig(0, 0);
+            _channel.SetPreferredConfig(0, 0);
+
+            Assert.That(_channel.HasPreferredConfig, Is.True);
+            Assert.That(_channel.PreferredConfig, Is.EqualTo(new OnlineLobbyConfig(0, 0)));
+            Assert.That(_channel.Config.Revision, Is.Zero);
+            Assert.That(_changed, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ClearReadyResetNotice_PreservesConfigAndOnlyNotifiesOnce()
+        {
+            var config = new OnlineLobbyConfig(0, 0, 1);
+            _channel.SetConfig(config, readyResetNotice: true);
+            _changed = 0;
+
+            _channel.ClearReadyResetNotice();
+            _channel.ClearReadyResetNotice();
+
+            Assert.That(_channel.Config, Is.EqualTo(config));
+            Assert.That(_channel.ReadyResetNotice, Is.False);
+            Assert.That(_changed, Is.EqualTo(1));
         }
 
         [Test]

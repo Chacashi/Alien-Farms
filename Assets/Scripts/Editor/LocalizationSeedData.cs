@@ -97,8 +97,6 @@ namespace AlienFarms.Editor
             new LocalizationSeedEntry(Ui, LocalizationKeys.ModeClassicName, "Clásico (5:00)", "Classic (5:00)"),
             new LocalizationSeedEntry(Ui, LocalizationKeys.ModeBlitzName, "Relámpago (2:00)", "Blitz (2:00)"),
             new LocalizationSeedEntry(Ui, LocalizationKeys.ModeCalmName, "Pacífico", "Calm"),
-            new LocalizationSeedEntry(Ui, LocalizationKeys.OnlineErrorKicked, "El anfitrión te expulsó de la sala.", "The host kicked you from the room."),
-            new LocalizationSeedEntry(Ui, LocalizationKeys.OnlineErrorNotReady, "Todos deben estar listos para empezar.", "Everyone must be ready to start."),
             new LocalizationSeedEntry(Ui, LocalizationKeys.OnlineHubJoin, "Unirse con código", "Join with Code"),
             new LocalizationSeedEntry(Ui, LocalizationKeys.OnlineJoinPrompt, "Escribe el código de la sala (usa el teclado)", "Type the room code (use the keyboard)"),
             new LocalizationSeedEntry(Ui, LocalizationKeys.OnlineJoinConfirm, "Unirse", "Join"),
@@ -146,6 +144,8 @@ namespace AlienFarms.Editor
             new LocalizationSeedEntry(Ui, LocalizationKeys.OnlineErrorUnknown, "Ocurrió un error inesperado.", "An unexpected error occurred."),
             new LocalizationSeedEntry(Ui, LocalizationKeys.OnlineErrorCharacterTaken, "Ese personaje ya fue elegido.", "That character is already taken."),
             new LocalizationSeedEntry(Ui, LocalizationKeys.OnlineErrorCannotStart, "Faltan jugadores o personajes para empezar.", "Players or characters are missing to start."),
+            new LocalizationSeedEntry(Ui, LocalizationKeys.OnlineErrorKicked, "El anfitrión te expulsó de la sala.", "The host kicked you from the room."),
+            new LocalizationSeedEntry(Ui, LocalizationKeys.OnlineErrorNotReady, "Todos deben estar listos para empezar.", "Everyone must be ready to start."),
             new LocalizationSeedEntry(Ui, LocalizationKeys.OnlineErrorStartFailed, "No se pudo cargar la partida.", "Could not load the match."),
 
             // Connection status, rejoin and name (task 2.7).
