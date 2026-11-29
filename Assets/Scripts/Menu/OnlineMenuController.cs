@@ -466,14 +466,15 @@ namespace AlienFarms.Menu
         private bool CancelBusyInternal()
         {
             OnlineSessionStatus status = Status;
-            if (!OnlineMenuRules.CanCancelBusy(status))
+            ProfileLoadState profileLoad = ProfileLoad;
+            if (!OnlineMenuRules.CanCancelBusy(status, profileLoad))
             {
                 return false;
             }
 
-            if (status == OnlineSessionStatus.SigningIn)
+            if (status == OnlineSessionStatus.SigningIn || status == OnlineSessionStatus.Ready)
             {
-                // Sign-in cannot be aborted; it keeps going in the background.
+                // Sign-in and profile loading continue in the background.
                 ExitRequested?.Invoke();
             }
             else if (_session != null)
@@ -482,7 +483,7 @@ namespace AlienFarms.Menu
             }
 
             // A cancelled join lands on the hub, not back on the code screen.
-            _wantsJoin = OnlineMenuRules.WantsJoinAfterCancelBusy(status, _wantsJoin);
+            _wantsJoin = OnlineMenuRules.WantsJoinAfterCancelBusy(status, _wantsJoin, profileLoad);
             MarkDirty();
             return true;
         }
@@ -651,7 +652,7 @@ namespace AlienFarms.Menu
                     _profileMenu.Render(NeedsFirstRun ? ProfileScreenMode.FirstRun : ProfileScreenMode.Edit);
                     break;
                 case OnlineScreen.Busy:
-                    _view.SetBusy(OnlineMenuRules.BusyKey(status, phase, ProfileLoad), OnlineMenuRules.CanCancelBusy(status));
+                    _view.SetBusy(OnlineMenuRules.BusyKey(status, phase, ProfileLoad), OnlineMenuRules.CanCancelBusy(status, ProfileLoad));
                     break;
                 case OnlineScreen.Room:
                     readOnly = RenderRoom(phase, out locked, out canStart);
@@ -893,7 +894,7 @@ namespace AlienFarms.Menu
                 _ => LocalizationKeys.ProfileStateOffline
             };
             bool loaded = loadState == ProfileLoadState.Loaded;
-            string nickname = loaded ? _profile.Profile.Nickname : _session != null ? _session.LocalPlayerName : null;
+            string nickname = loaded ? _profile.Profile.Nickname : UgsPlayerNameRules.BaseOf(_session?.LocalPlayerName);
             Sprite avatar = loaded && _avatars != null && !string.IsNullOrEmpty(nickname)
                 ? _avatars.GetSpriteOrDefault(_profile.Profile.AvatarId)
                 : null;

@@ -138,9 +138,17 @@ namespace AlienFarms.Tests
         [TestCase(OnlineSessionStatus.Joining, true)]
         [TestCase(OnlineSessionStatus.InSession, false)]
         [TestCase(OnlineSessionStatus.Leaving, false)]
-        public void CanCancelBusy_OnlyWhileSigningInCreatingOrJoining(OnlineSessionStatus status, bool expected)
+        public void CanCancelBusy_WithoutProfileLoading(OnlineSessionStatus status, bool expected)
         {
             Assert.That(OnlineMenuRules.CanCancelBusy(status), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void CanCancelBusy_WhenReadyAndLoadingProfile()
+        {
+            Assert.That(OnlineMenuRules.CanCancelBusy(OnlineSessionStatus.Ready, ProfileLoadState.Loading), Is.True);
+            Assert.That(OnlineMenuRules.WantsJoinAfterCancelBusy(
+                OnlineSessionStatus.Ready, true, ProfileLoadState.Loading), Is.False);
         }
 
         [TestCase(OnlineSessionStatus.Joining, true, false)]

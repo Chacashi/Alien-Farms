@@ -93,7 +93,8 @@ namespace AlienFarms.Networking.Session
         }
 
         /// <summary>UGS initialization and sign-in of this process.</summary>
-        public UgsBootstrapper Bootstrapper => _bootstrapper;
+        public UgsBootstrapper Bootstrapper => _bootstrapper ??= new UgsBootstrapper(
+            _settings != null ? _settings.EnvironmentName : null, UgsBootstrapper.ResolveProcessProfile());
 
         public bool IsChangingAccount { get; private set; }
 
@@ -143,8 +144,7 @@ namespace AlienFarms.Networking.Session
 
         private void Awake()
         {
-            string environment = _settings != null ? _settings.EnvironmentName : null;
-            _bootstrapper = new UgsBootstrapper(environment, UgsBootstrapper.ResolveProcessProfile());
+            _ = Bootstrapper;
         }
 
         private void OnEnable()

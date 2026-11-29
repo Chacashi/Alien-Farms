@@ -1,7 +1,6 @@
 using System.Text;
-using AlienFarms.Core;
 
-namespace AlienFarms.Networking.Profile
+namespace AlienFarms.Core
 {
     public static class UgsPlayerNameRules
     {

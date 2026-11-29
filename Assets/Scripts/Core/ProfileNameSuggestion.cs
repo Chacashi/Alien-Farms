@@ -14,7 +14,7 @@ namespace AlienFarms.Core
 
             ugsName = ugsName ?? string.Empty;
             int separator = ugsName.IndexOf('#');
-            string baseName = DisplayNameSanitizer.Sanitize(separator < 0 ? ugsName : ugsName.Substring(0, separator));
+            string baseName = DisplayNameSanitizer.Sanitize(UgsPlayerNameRules.BaseOf(ugsName).Replace('_', ' '));
             if (baseName.Length >= limits.MinNickname && baseName.Length <= DisplayNameSanitizer.MaxTypedLength
                 && DisplayNameSanitizer.FitToPayload(baseName) == baseName)
             {

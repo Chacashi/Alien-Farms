@@ -28,9 +28,17 @@ namespace AlienFarms.UI
             _next.onClick.RemoveListener(Next);
         }
 
-        public void Render(int value, bool interactable)
+        public void Render(int? value, bool interactable)
         {
-            _valueLabel.SetText("{0}", value);
+            if (value.HasValue)
+            {
+                _valueLabel.SetText("{0}", value.Value);
+            }
+            else
+            {
+                _valueLabel.SetText("—");
+            }
+
             _selectable.interactable = interactable;
             _previous.interactable = interactable;
             _next.interactable = interactable;

@@ -148,6 +148,20 @@ namespace AlienFarms.Networking.Tests.Profile
         }
 
         [Test]
+        public void MissingProfile_WhenPlayerNameThrows_LeavesLoading()
+        {
+            _names.ThrowOnRead = true;
+            _store.QueueLoad(ProfileStoreResult.Loaded(ProfileReadResult.Missing, default, null));
+            LogAssert.Expect(LogType.Exception,
+                "InvalidOperationException: [PlayerProfileSync] Unexpected profile load failure (InvalidOperationException).");
+
+            SignIn("first");
+
+            Assert.That(_profile.LoadState, Is.EqualTo(ProfileLoadState.Failed));
+            Assert.That(_profile.LastErrorKey, Is.EqualTo(ProfileErrorKeys.Unknown));
+        }
+
+        [Test]
         public void LoadRetry_HonorsRetryAfterAndStopsAfterThreeAttempts()
         {
             _store.QueueLoad(ProfileStoreResult.Retryable(CloudSaveFailure.RateLimited, 5));
@@ -296,7 +310,14 @@ namespace AlienFarms.Networking.Tests.Profile
 
         private sealed class FakeNames : IPlayerNameGateway
         {
-            public string PlayerName { get; set; } = "Brave#1234";
+            private string _playerName = "Brave#1234";
+
+            public bool ThrowOnRead { get; set; }
+            public string PlayerName
+            {
+                get => ThrowOnRead ? throw new InvalidOperationException("Private player name") : _playerName;
+                set => _playerName = value;
+            }
             public Task<string> Pending { get; set; }
             public string Updated { get; private set; }
 

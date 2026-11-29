@@ -15,6 +15,7 @@ namespace AlienFarms.Tests
 
         [TestCase(" <Zorg> ", "Brave#1234", "idabcd", "Zorg")]
         [TestCase("", "Brave#1234", "idabcd", "Brave")]
+        [TestCase("", "QA_Zorg#68333", "idabcd", "QA Zorg")]
         [TestCase("", "ExceptionalDenyingLightbulb#12345", "idabcd", "Alien12345")]
         [TestCase("", "", "idabcd", "Alienabcd")]
         public void ChoosesFirstUsableSuggestion(string legacy, string ugs, string id, string expected)

@@ -174,51 +174,46 @@ namespace AlienFarms.Networking.Profile
 
         private async Task LoadAsync(int epoch)
         {
-            float delaySeconds = _settings.RetryDelaySeconds;
-            for (int attempt = 1; ; attempt++)
+            try
             {
-                ProfileStoreResult result = await LoadFromStoreAsync();
-                if (!IsCurrent(epoch))
+                float delaySeconds = _settings.RetryDelaySeconds;
+                for (int attempt = 1; ; attempt++)
                 {
-                    return;
-                }
-
-                if (result.IsOk)
-                {
-                    ApplyLoad(result, epoch);
-                    return;
-                }
-
-                if (result.Outcome != ProfileStoreOutcome.RetryableError || attempt >= _settings.LoadAttempts)
-                {
-                    _channel.SetFailed(ProfileErrorKeys.For(result.Failure));
-                    return;
-                }
-
-                try
-                {
-                    await _delay(Math.Max(delaySeconds, result.RetryAfter), _lifetime.Token);
-                }
-                catch (OperationCanceledException)
-                {
-                    return;
-                }
-                catch (Exception)
-                {
-                    if (IsCurrent(epoch))
+                    ProfileStoreResult result = await LoadFromStoreAsync();
+                    if (!IsCurrent(epoch))
                     {
-                        _channel.SetFailed(ProfileErrorKeys.Unknown);
+                        return;
                     }
 
-                    return;
-                }
+                    if (result.IsOk)
+                    {
+                        ApplyLoad(result, epoch);
+                        return;
+                    }
 
-                if (!IsCurrent(epoch))
+                    if (result.Outcome != ProfileStoreOutcome.RetryableError || attempt >= _settings.LoadAttempts)
+                    {
+                        _channel.SetFailed(ProfileErrorKeys.For(result.Failure));
+                        return;
+                    }
+
+                    await _delay(Math.Max(delaySeconds, result.RetryAfter), _lifetime.Token);
+
+                    if (!IsCurrent(epoch))
+                    {
+                        return;
+                    }
+
+                    delaySeconds *= 3f;
+                }
+            }
+            catch (Exception exception)
+            {
+                if (IsCurrent(epoch))
                 {
-                    return;
+                    LogUnexpectedFailure("load", exception);
+                    _channel.SetFailed(ProfileErrorKeys.Unknown);
                 }
-
-                delaySeconds *= 3f;
             }
         }
 
@@ -269,6 +264,29 @@ namespace AlienFarms.Networking.Profile
         }
 
         private async Task SaveAsync(PlayerProfileData draft, int epoch)
+        {
+            try
+            {
+                await SaveCoreAsync(draft, epoch);
+            }
+            catch (Exception exception)
+            {
+                if (IsCurrent(epoch))
+                {
+                    LogUnexpectedFailure("save", exception);
+                    _channel.SetSaveState(ProfileSaveState.Failed, ProfileErrorKeys.Unknown);
+                }
+            }
+        }
+
+        private static void LogUnexpectedFailure(string operation, Exception exception)
+        {
+            // Exception messages and inner exceptions may include player data.
+            Debug.LogException(new InvalidOperationException(
+                $"[{nameof(PlayerProfileSync)}] Unexpected profile {operation} failure ({exception.GetType().Name})."));
+        }
+
+        private async Task SaveCoreAsync(PlayerProfileData draft, int epoch)
         {
             ProfileLimits limits = _settings.Limits;
             DateTime today = _today();
@@ -425,6 +443,7 @@ namespace AlienFarms.Networking.Profile
                 Task delay = _delay(MirrorTimeoutSeconds, timeout.Token);
                 if (await Task.WhenAny(update, delay) != update)
                 {
+                    await delay;
                     if (IsCurrentOwner(ownerEpoch))
                     {
                         Debug.LogWarning($"[{nameof(PlayerProfileSync)}] Updating the UGS player name timed out.");

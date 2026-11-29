@@ -202,10 +202,11 @@ namespace AlienFarms.UI
         {
             _noBirthday.SetIsOnWithoutNotify(!hasBirthday);
             _noBirthday.interactable = editable;
-            bool canStep = editable && hasBirthday;
-            _day.Render(date.Day, canStep);
-            _month.Render(date.Month, canStep);
-            _year.Render(date.Year, canStep);
+            bool showDate = hasBirthday && date.IsSet;
+            bool canStep = editable && showDate;
+            _day.Render(showDate ? date.Day : null, canStep);
+            _month.Render(showDate ? date.Month : null, canStep);
+            _year.Render(showDate ? date.Year : null, canStep);
         }
 
         public bool ConsumeTextCancel()

@@ -1,4 +1,4 @@
-using AlienFarms.Networking.Profile;
+using AlienFarms.Core;
 using NUnit.Framework;
 
 namespace AlienFarms.Networking.Tests.Profile

@@ -107,7 +107,7 @@ namespace AlienFarms.Menu
             bool canRetry = loadState == ProfileLoadState.Failed;
             string message = saving ? LocalizationKeys.ProfileStateSaving
                 : loading ? LocalizationKeys.ProfileStateLoading
-                : ownerId == null ? LocalizationKeys.ProfileStateOffline
+                : ownerId == null || canRetry ? LocalizationKeys.ProfileStateOffline
                 : _validationError ?? _profile.LastErrorKey
                     ?? (loadState == ProfileLoadState.Loaded ? _profile.LastInfoKey : LocalizationKeys.ProfileStateOffline);
             _view.Render(mode, CanEdit, loading, saving, canRetry, message);

@@ -60,14 +60,15 @@ namespace AlienFarms.Menu
         }
 
         /// <summary>
-        /// True when the busy screen offers Cancel: while signing in (back to the title) or creating / joining (leave).
+        /// True when signing in or loading the profile (back to the title), or creating / joining (leave).
         /// Leaving and loading the match cannot be cancelled.
         /// </summary>
-        public static bool CanCancelBusy(OnlineSessionStatus status)
+        public static bool CanCancelBusy(OnlineSessionStatus status, ProfileLoadState profileLoad = ProfileLoadState.Unavailable)
         {
             return status == OnlineSessionStatus.SigningIn
                 || status == OnlineSessionStatus.Creating
-                || status == OnlineSessionStatus.Joining;
+                || status == OnlineSessionStatus.Joining
+                || (status == OnlineSessionStatus.Ready && profileLoad == ProfileLoadState.Loading);
         }
 
         /// <summary>
@@ -83,9 +84,10 @@ namespace AlienFarms.Menu
         /// Whether the join screen is still wanted after cancelling the busy <paramref name="status"/>: cancelling a join
         /// (or any other pending operation) goes back to the hub, never to the code screen.
         /// </summary>
-        public static bool WantsJoinAfterCancelBusy(OnlineSessionStatus status, bool wantsJoin)
+        public static bool WantsJoinAfterCancelBusy(OnlineSessionStatus status, bool wantsJoin,
+            ProfileLoadState profileLoad = ProfileLoadState.Unavailable)
         {
-            return wantsJoin && !CanCancelBusy(status);
+            return wantsJoin && !CanCancelBusy(status, profileLoad);
         }
 
         /// <summary>
