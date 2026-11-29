@@ -154,3 +154,19 @@ R1 salas públicas exponen el nombre (visibilidad elegible, saneado) · R2 lími
 | SB3 | scene-builder | Prototype: `MatchRulesBootstrap` cableado |
 | CR / QA | review / qa | Gates MPPM: G0 regresión (local, código, invitación, rejoin, host_left) · G1 Ready y config · G2 Kick · G3 Explorador · G4 reglas en partida · G5 mando |
 Recortes si falta tiempo: 1) filtros del explorador, 2) refresco automático, 3) nombre editable en Create, 4) modo Pacífico, 5) confirmación de dos pasos del Kick.
+
+## 13. Montaje (lista de C3–C6 para scene-builder)
+**Assets (SB1):** `ObstacleLayoutSettings_Junkyard` (10–14, `_minSpacing` 4.5, misma tabla de variantes y orden que Default) · `MatchSettings_Blitz` (120 s) · `Map_Farm`/`Map_Junkyard` (`_id`, `_nameKey`, `_obstacles`) · `Mode_Classic` (300 s, bombas)/`Mode_Blitz` (120 s, bombas) · `LobbyConfigCatalog` (`_maps`, `_modes`, defaults, `_minPlayers` 2) · `LobbyBrowserChannel`.
+**LobbyState.prefab:** `NetworkLobbyState._catalog`, `_matchSession` (`MatchSession_Runtime`); añadir `NetworkLobbyKick` (`_lobbyState`, `_anchor`, `_lobbyChannel`).
+**NetworkRoot.prefab (persiste entre escenas):** añadir `LobbyBrowserService` (`_browser, _session, _sessionService, _catalog, _settings`) y `SessionListingPublisher` (`_session, _lobby, _connection, _catalog`); `OnlineSessionService._lobbyChannel/_browserChannel`; `RelaySessionConnection._catalog`.
+**Prototype (SB3):** `MatchRulesBootstrap` en un GO activo fuera de `_localModeRoot/_onlineModeRoot` (`_session, _catalog, _match, _obstacles, _bombs`); `NetworkMatchState._rulesBootstrap`.
+**UI_OnlinePanel (SB2)** — rutas relativas al prefab; `Navigation = Explicit`, flechas de stepper `None`:
+- `OnlinePanelView` (raíz): `_hubFirst`→`Panel/Hub/BTN_Browse`; `_browseRoot`→`Panel/Browse`; `_createRoot`→`Panel/Create`; `_browser`, `_createRoom`; en `Panel/Room`: `_roomConfig`→`ConfigBlock`, `_chatRoot`→`ChatRoot` (inactivo: `TXT_ChatPlaceholder`, `INP_Chat`, `ChatLog`), `_roomName`→`TXT_RoomName`, `_visibility`→`TXT_Visibility`, `_capacity`→`TXT_Capacity`, `_readyResetNotice`→`TXT_ReadyReset`, `_readyButton`→`Actions/BTN_Ready`, `_readyLabel`→`Actions/BTN_Ready/Label`.
+- `LobbyBrowserView` (`Panel/Browse`): `_channel`, `_catalog`, `_map/_mode`→`Filters/STP_Map|STP_Mode`, `_rows`→`Row_0..Row_5`, `_status`→`TXT_Status`, `_previous`→`BTN_Prev`, `_next`→`BTN_Next`, `_page`→`TXT_Page`, `_refresh`→`BTN_Refresh`, `_refreshLabel`→`BTN_Refresh/Label`, `_joinCode`→`BTN_JoinCode`, `_back`→`BTN_Back`.
+- `LobbyListingRowView` (cada `Row_n`): `_button`, `_roomName`→`TXT_RoomName`, `_hostName`→`TXT_HostName`, `_map`→`TXT_Map`, `_mode`→`TXT_Mode`, `_capacity`→`TXT_Capacity`, `_status`→`TXT_Status` (localizado `online.browse.kicked`).
+- `CreateRoomView` (`Panel/Create`): `_catalog`, `_roomName`→`INP_RoomName`, `_namePlaceholder`→`INP_RoomName/Text Area/Placeholder`, `_visibility/_maxPlayers/_map/_mode`→`STP_*`, `_confirm`→`BTN_CreateConfirm`, `_back`→`BTN_Back`.
+- `RoomConfigView` (`Panel/Room/ConfigBlock`): `_catalog`, `_map`→`STP_Map`, `_mode`→`STP_Mode`.
+- `OnlineSeatView` (`Seat_P1/P2`): `_readyBadge`→`Badges/Badge_Ready` (`online.badge.ready`), `_kick`→`BTN_Kick`; `KickConfirmButton` en `BTN_Kick` (`_button`, `_label`→`Label`).
+- `StepperSelector` (cada `STP_*`): `_selectable`, `_valueLabel`→`TXT_Value`, `_previous`→`BTN_Prev`, `_next`→`BTN_Next`.
+- OnClick → `OnlineMenuController` (`MainMenu/OnlineMenu`): `Hub/BTN_Browse`→`OpenBrowse`, `Hub/BTN_Create`→`OpenCreate`, `Browse/BTN_JoinCode`→`OpenJoin`, `Browse|Create/BTN_Back`→`Back`, `Create/BTN_CreateConfirm`→`ConfirmCreate`, `Room/Actions/BTN_Ready`→`ToggleReady`. `BTN_Browse` primero en el Hub.
+- Textos estáticos con `LocalizedText` (tabla `UI`): `online.browse.*`, `online.create.*`, `online.config.map|mode`, `online.hub.browse`, `common.back`, `online.room.ready_reset`.
