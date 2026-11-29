@@ -9,17 +9,23 @@ namespace AlienFarms.Core
         public const int NoCharacter = -1;
 
         public OnlineLobbySeat(PlayerId id, int characterIndex, string displayName, bool isLocal, bool isHost)
+            : this(id, characterIndex, displayName, isLocal, isHost, false)
+        {
+        }
+
+        public OnlineLobbySeat(PlayerId id, int characterIndex, string displayName, bool isLocal, bool isHost, bool isReady)
         {
             Id = id;
             CharacterIndex = characterIndex < 0 ? NoCharacter : characterIndex;
             DisplayName = displayName;
             IsLocal = isLocal;
             IsHost = isHost;
+            IsReady = isReady;
         }
 
         public PlayerId Id { get; }
 
-        /// <summary>Roster index of the picked character, <see cref="NoCharacter"/> when none. Picking counts as ready.</summary>
+        /// <summary>Roster index of the picked character, <see cref="NoCharacter"/> when none.</summary>
         public int CharacterIndex { get; }
 
         public string DisplayName { get; }
@@ -30,6 +36,8 @@ namespace AlienFarms.Core
         /// <summary>True for the seat held by the host.</summary>
         public bool IsHost { get; }
 
+        public bool IsReady { get; }
+
         public bool HasCharacter => CharacterIndex != NoCharacter;
 
         public bool Equals(OnlineLobbySeat other)
@@ -38,7 +46,8 @@ namespace AlienFarms.Core
                 && CharacterIndex == other.CharacterIndex
                 && string.Equals(DisplayName, other.DisplayName, StringComparison.Ordinal)
                 && IsLocal == other.IsLocal
-                && IsHost == other.IsHost;
+                && IsHost == other.IsHost
+                && IsReady == other.IsReady;
         }
 
         public override bool Equals(object obj)
@@ -48,7 +57,7 @@ namespace AlienFarms.Core
 
         public override int GetHashCode()
         {
-            return HashCode.Combine((int)Id, CharacterIndex, DisplayName, IsLocal, IsHost);
+            return HashCode.Combine((int)Id, CharacterIndex, DisplayName, IsLocal, IsHost, IsReady);
         }
     }
 }

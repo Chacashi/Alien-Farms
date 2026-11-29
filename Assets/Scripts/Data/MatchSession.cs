@@ -22,6 +22,8 @@ namespace AlienFarms.Data
         [NonSerialized] private GameMode _mode = GameMode.Local;
         [NonSerialized] private bool _returnToOnlineMenu;
 
+        [NonSerialized] private OnlineLobbyConfig? _matchRules;
+
         /// <summary>Both players have a slot written during this play session.</summary>
         public bool IsReady => IsCurrent && _data.IsComplete(RequiredPlayers);
 
@@ -80,9 +82,25 @@ namespace AlienFarms.Data
             return _data.TryGet(id, out slot);
         }
 
+        public void SetMatchRules(int mapIndex, int modeIndex)
+        {
+            EnsureCurrent();
+            _matchRules = new OnlineLobbyConfig(mapIndex, modeIndex);
+        }
+
+        public bool TryGetMatchRules(out int mapIndex, out int modeIndex)
+        {
+            OnlineLobbyConfig? rules = IsCurrent ? _matchRules : null;
+            OnlineLobbyConfig config = rules.GetValueOrDefault();
+            mapIndex = config.MapIndex;
+            modeIndex = config.ModeIndex;
+            return rules.HasValue;
+        }
+
         public void Clear()
         {
             _data.Clear();
+            _matchRules = null;
             _mode = GameMode.Local;
             _returnToOnlineMenu = false;
             _generation = s_generation;

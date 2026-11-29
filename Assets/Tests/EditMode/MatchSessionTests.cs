@@ -22,6 +22,21 @@ namespace AlienFarms.Tests
             Object.DestroyImmediate(_session);
         }
 
+        [Test]
+        public void MatchRules_RoundTripAndClear()
+        {
+            Assert.That(_session.TryGetMatchRules(out _, out _), Is.False);
+            _session.SetMatchRules(0, 0);
+            Assert.That(_session.TryGetMatchRules(out _, out _), Is.True);
+
+            _session.SetMatchRules(1, 2);
+            Assert.That(_session.TryGetMatchRules(out int map, out int mode), Is.True);
+            Assert.That((map, mode), Is.EqualTo((1, 2)));
+
+            _session.Clear();
+            Assert.That(_session.TryGetMatchRules(out _, out _), Is.False);
+        }
+
         private static SessionSlot Slot(PlayerId id) => new SessionSlot(id, "Gamepad", null, null);
 
         [Test]

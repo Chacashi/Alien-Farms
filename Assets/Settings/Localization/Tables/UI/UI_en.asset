@@ -890,6 +890,166 @@ MonoBehaviour:
     m_Localized: Could not save the profile.
     m_Metadata:
       m_Items: []
+  - m_Id: 10278485499826176
+    m_Localized: Browse rooms
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574912
+    m_Localized: Available rooms
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574913
+    m_Localized: Refresh
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574914
+    m_Localized: Refresh ({0} s)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574915
+    m_Localized: "Searching rooms\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574916
+    m_Localized: No open rooms. Create one or refresh.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574917
+    m_Localized: Page {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574918
+    m_Localized: Previous
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574919
+    m_Localized: Next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574920
+    m_Localized: Map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574921
+    m_Localized: Mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574922
+    m_Localized: Any
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574923
+    m_Localized: Kicked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574924
+    m_Localized: Join with code
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574925
+    m_Localized: Create room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574926
+    m_Localized: Room name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574927
+    m_Localized: '{0}''s room'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574928
+    m_Localized: Visibility
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574929
+    m_Localized: Public (listed)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574930
+    m_Localized: Private (code only)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574931
+    m_Localized: Max players
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574932
+    m_Localized: Create
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574933
+    m_Localized: Map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574934
+    m_Localized: Mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574935
+    m_Localized: '{0}/{1} players'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574936
+    m_Localized: Ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574937
+    m_Localized: Not ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574938
+    m_Localized: Waiting for the rival to be ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574939
+    m_Localized: 'The host changed the settings: press Ready again'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574940
+    m_Localized: Kick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574941
+    m_Localized: Kick?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574942
+    m_Localized: Room chat (coming soon)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574943
+    m_Localized: READY
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574944
+    m_Localized: Farm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574945
+    m_Localized: Junkyard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574946
+    m_Localized: Classic (5:00)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574947
+    m_Localized: Blitz (2:00)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574948
+    m_Localized: Calm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574949
+    m_Localized: The host kicked you from the room.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574950
+    m_Localized: Everyone must be ready to start.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

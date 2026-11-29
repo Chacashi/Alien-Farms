@@ -890,6 +890,167 @@ MonoBehaviour:
     m_Localized: No se pudo guardar el perfil.
     m_Metadata:
       m_Items: []
+  - m_Id: 10278485499826176
+    m_Localized: Buscar salas
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574912
+    m_Localized: Salas disponibles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574913
+    m_Localized: Actualizar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574914
+    m_Localized: Actualizar ({0} s)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574915
+    m_Localized: "Buscando salas\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574916
+    m_Localized: No hay salas abiertas. Crea una o actualiza.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574917
+    m_Localized: "P\xE1gina {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574918
+    m_Localized: Anterior
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574919
+    m_Localized: Siguiente
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574920
+    m_Localized: Mapa
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574921
+    m_Localized: Modo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574922
+    m_Localized: Cualquiera
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574923
+    m_Localized: Expulsado
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574924
+    m_Localized: "Unirse con c\xF3digo"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574925
+    m_Localized: Crear sala
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574926
+    m_Localized: Nombre de la sala
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574927
+    m_Localized: Sala de {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574928
+    m_Localized: Visibilidad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574929
+    m_Localized: "P\xFAblica (en la lista)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574930
+    m_Localized: "Privada (solo c\xF3digo)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574931
+    m_Localized: "Jugadores m\xE1ximos"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574932
+    m_Localized: Crear
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574933
+    m_Localized: Mapa
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574934
+    m_Localized: Modo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574935
+    m_Localized: '{0}/{1} jugadores'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574936
+    m_Localized: Listo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574937
+    m_Localized: Cancelar listo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574938
+    m_Localized: "Esperando a que el rival est\xE9 listo"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574939
+    m_Localized: "El anfitri\xF3n cambi\xF3 la configuraci\xF3n: vuelve a marcar
+      Listo"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574940
+    m_Localized: Expulsar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574941
+    m_Localized: "\xBFExpulsar?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574942
+    m_Localized: "Chat de sala (pr\xF3ximamente)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574943
+    m_Localized: LISTO
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574944
+    m_Localized: Granja
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574945
+    m_Localized: "Chatarrer\xEDa"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574946
+    m_Localized: "Cl\xE1sico (5:00)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574947
+    m_Localized: "Rel\xE1mpago (2:00)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574948
+    m_Localized: "Pac\xEDfico"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574949
+    m_Localized: "El anfitri\xF3n te expuls\xF3 de la sala."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10278485537574950
+    m_Localized: Todos deben estar listos para empezar.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

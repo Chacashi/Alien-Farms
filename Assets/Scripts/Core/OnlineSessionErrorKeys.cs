@@ -10,6 +10,8 @@ namespace AlienFarms.Core
         public const string ServicesUnavailable = "online.error.services_unavailable";
         public const string NoConnection = "online.error.no_connection";
         public const string RateLimited = "online.error.rate_limited";
+        public const string Kicked = "online.error.kicked";
+        public const string NotReady = "online.error.not_ready";
         public const string InvalidCode = "online.error.invalid_code";
         public const string SessionNotFound = "online.error.session_not_found";
         public const string SessionFull = "online.error.session_full";

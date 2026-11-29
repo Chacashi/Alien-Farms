@@ -29,6 +29,10 @@ namespace AlienFarms.Data
         [NonSerialized] private bool _canStart;
         [NonSerialized] private string _lastRejectKey;
 
+        [NonSerialized] private OnlineLobbyConfig _config;
+        [NonSerialized] private OnlineLobbyConfig _preferredConfig;
+        [NonSerialized] private bool _readyResetNotice;
+
         /// <summary>Raised after any state change (phase, seats, local role, start flag, reject).</summary>
         public event Action Changed;
 
@@ -37,6 +41,9 @@ namespace AlienFarms.Data
 
         /// <summary>Lobby side (server): the host asks to start the match.</summary>
         public event Action StartRequested;
+        public event Action<bool> ReadyRequested;
+        public event Action<PlayerId> KickRequested;
+        public event Action<int, int> ConfigRequested;
 
         public OnlineLobbyPhase Phase => IsCurrent ? _phase : OnlineLobbyPhase.Unavailable;
 
@@ -53,6 +60,10 @@ namespace AlienFarms.Data
         public string LastRejectKey => IsCurrent ? _lastRejectKey : null;
 
         public bool HasReject => !string.IsNullOrEmpty(LastRejectKey);
+
+        public OnlineLobbyConfig Config => IsCurrent ? _config : default;
+        public OnlineLobbyConfig PreferredConfig => IsCurrent ? _preferredConfig : default;
+        public bool ReadyResetNotice => IsCurrent && _readyResetNotice;
 
         private bool IsCurrent => _generation == s_generation;
 
@@ -124,6 +135,71 @@ namespace AlienFarms.Data
             return true;
         }
 
+        public bool RequestReady(bool ready)
+        {
+            Action<bool> request = ReadyRequested;
+            if (request == null)
+            {
+                return false;
+            }
+
+            ClearReject();
+            request.Invoke(ready);
+            return true;
+        }
+
+        public bool RequestKick(PlayerId id)
+        {
+            Action<PlayerId> request = KickRequested;
+            if (request == null)
+            {
+                return false;
+            }
+
+            ClearReject();
+            request.Invoke(id);
+            return true;
+        }
+
+        public bool RequestConfig(int mapIndex, int modeIndex)
+        {
+            Action<int, int> request = ConfigRequested;
+            if (request == null)
+            {
+                return false;
+            }
+
+            ClearReject();
+            request.Invoke(mapIndex, modeIndex);
+            return true;
+        }
+
+        public void SetPreferredConfig(int mapIndex, int modeIndex)
+        {
+            EnsureCurrent();
+            var config = new OnlineLobbyConfig(mapIndex, modeIndex);
+            if (_preferredConfig.Equals(config))
+            {
+                return;
+            }
+
+            _preferredConfig = config;
+            Changed?.Invoke();
+        }
+
+        public void SetConfig(in OnlineLobbyConfig config, bool readyResetNotice = false)
+        {
+            EnsureCurrent();
+            if (_config.Equals(config) && _readyResetNotice == readyResetNotice)
+            {
+                return;
+            }
+
+            _config = config;
+            _readyResetNotice = readyResetNotice;
+            Changed?.Invoke();
+        }
+
         // ---- State (network lobby side) ----
 
         /// <summary>
@@ -138,6 +214,7 @@ namespace AlienFarms.Data
             if (phase == OnlineLobbyPhase.Unavailable)
             {
                 changed |= ClearSeatData();
+                changed |= ClearConfigData();
                 changed |= _lastRejectKey != null;
                 _lastRejectKey = null;
             }
@@ -227,6 +304,15 @@ namespace AlienFarms.Data
             return changed;
         }
 
+        private bool ClearConfigData()
+        {
+            bool changed = !_config.Equals(default) || !_preferredConfig.Equals(default) || _readyResetNotice;
+            _config = default;
+            _preferredConfig = default;
+            _readyResetNotice = false;
+            return changed;
+        }
+
         private void EnsureCurrent()
         {
             if (IsCurrent)
@@ -238,6 +324,7 @@ namespace AlienFarms.Data
             _phase = OnlineLobbyPhase.Unavailable;
             _lastRejectKey = null;
             ClearSeatData();
+            ClearConfigData();
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

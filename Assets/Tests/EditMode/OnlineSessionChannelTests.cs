@@ -578,6 +578,75 @@ namespace AlienFarms.Tests
             Assert.That(normalized, Is.Null);
         }
 
+        [Test]
+        public void RequestCreate_WithOptions_UsesDedicatedEventAndLegacyCreateStillWorks()
+        {
+            MoveToReady();
+            var options = new OnlineRoomOptions("Room", false, 2, 1, 2);
+            OnlineRoomOptions received = default;
+            int legacyRequests = 0;
+            _channel.CreateRequested += () => legacyRequests++;
+            _channel.CreateWithOptionsRequested += value => received = value;
+
+            Assert.That(_channel.RequestCreate(options), Is.True);
+            Assert.That(received, Is.EqualTo(options));
+            Assert.That(legacyRequests, Is.Zero);
+            Assert.That(_channel.RequestCreate(), Is.True);
+            Assert.That(legacyRequests, Is.EqualTo(1));
+        }
+
+        [TestCase(null)]
+        [TestCase("")]
+        [TestCase("Room_1")]
+        [TestCase(" Room-1")]
+        [TestCase("Salá")]
+        [TestCase("Room-1\n")]
+        public void RequestJoinById_RejectsMalformedIds(string id)
+        {
+            MoveToReady();
+            _channel.JoinByIdRequested += _ => Assert.Fail("Invalid ID was dispatched.");
+            Assert.That(_channel.RequestJoinById(id), Is.False);
+            Assert.That(_channel.LastErrorKey, Is.EqualTo(OnlineSessionErrorKeys.InvalidCode));
+        }
+
+        [Test]
+        public void RequestJoinById_Accepts64CharactersAndRejects65()
+        {
+            MoveToReady();
+            string received = null;
+            _channel.JoinByIdRequested += id => received = id;
+            string valid = "Az-9" + new string('a', 60);
+
+            Assert.That(_channel.RequestJoinById(valid + "a"), Is.False);
+            Assert.That(received, Is.Null);
+            Assert.That(_channel.RequestJoinById(valid), Is.True);
+            Assert.That(received, Is.EqualTo(valid));
+            Assert.That(_channel.HasError, Is.False);
+        }
+
+        [Test]
+        public void ReturningToReady_ClearsRoomInfoAndRetainsKickUntilSignOut()
+        {
+            MoveToReady();
+            Assert.That(_channel.TrySetStatus(OnlineSessionStatus.Joining), Is.True);
+            Assert.That(_channel.TrySetStatus(OnlineSessionStatus.InSession), Is.True);
+            _channel.SetRoomInfo("Room", true, 2);
+            Assert.That((_channel.RoomName, _channel.IsPublic, _channel.MaxPlayers), Is.EqualTo(("Room", true, 2)));
+            _channel.MarkKickedFrom("Room-1");
+
+            Assert.That(_channel.TrySetStatus(OnlineSessionStatus.Ready), Is.True);
+            Assert.That(_channel.RoomName, Is.Null);
+            Assert.That(_channel.IsPublic, Is.False);
+            Assert.That(_channel.MaxPlayers, Is.Zero);
+            Assert.That(_channel.WasKickedFrom("Room-1"), Is.True);
+            _channel.JoinByIdRequested += _ => Assert.Fail("Kicked room was dispatched.");
+            Assert.That(_channel.RequestJoinById("Room-1"), Is.False);
+            Assert.That(_channel.LastErrorKey, Is.EqualTo(OnlineSessionErrorKeys.Kicked));
+
+            Assert.That(_channel.TrySetStatus(OnlineSessionStatus.SignedOut), Is.True);
+            Assert.That(_channel.WasKickedFrom("Room-1"), Is.False);
+        }
+
         private void MoveToReady()
         {
             _channel.TrySetStatus(OnlineSessionStatus.SigningIn);

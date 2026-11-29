@@ -15,6 +15,59 @@ namespace AlienFarms.Tests
         private int _characterRequests;
         private int _startRequests;
 
+        [Test]
+        public void NewRequests_RequireListenersAndForwardPayloads()
+        {
+            Assert.That(_channel.RequestReady(true), Is.False);
+            Assert.That(_channel.RequestKick(PlayerId.Player2), Is.False);
+            Assert.That(_channel.RequestConfig(1, 2), Is.False);
+
+            bool ready = false;
+            PlayerId kicked = PlayerId.None;
+            (int, int) config = default;
+            _channel.ReadyRequested += value => ready = value;
+            _channel.KickRequested += id => kicked = id;
+            _channel.ConfigRequested += (map, mode) => config = (map, mode);
+
+            Assert.That(_channel.RequestReady(true), Is.True);
+            Assert.That(_channel.RequestKick(PlayerId.Player2), Is.True);
+            Assert.That(_channel.RequestConfig(1, 2), Is.True);
+            Assert.That(ready, Is.True);
+            Assert.That(kicked, Is.EqualTo(PlayerId.Player2));
+            Assert.That(config, Is.EqualTo((1, 2)));
+        }
+
+        [Test]
+        public void Unavailable_ClearsConfigPreferenceAndNotice()
+        {
+            _channel.SetPhase(OnlineLobbyPhase.Open);
+            var config = new OnlineLobbyConfig(1, 2, 3);
+            _channel.SetConfig(config, readyResetNotice: true);
+            _channel.SetPreferredConfig(2, 1);
+            Assert.That(_channel.Config, Is.EqualTo(config));
+            Assert.That(_channel.PreferredConfig, Is.EqualTo(new OnlineLobbyConfig(2, 1)));
+            Assert.That(_channel.ReadyResetNotice, Is.True);
+
+            _channel.SetPhase(OnlineLobbyPhase.Unavailable);
+            Assert.That(_channel.Config, Is.EqualTo(default(OnlineLobbyConfig)));
+            Assert.That(_channel.PreferredConfig, Is.EqualTo(default(OnlineLobbyConfig)));
+            Assert.That(_channel.ReadyResetNotice, Is.False);
+        }
+
+        [Test]
+        public void SetSeats_ReportsReadyOnlyChange()
+        {
+            var seats = new[] { new OnlineLobbySeat(PlayerId.Player1, 0, "Guest", true, false) };
+            _channel.SetSeats(seats, 1, PlayerId.Player1, false);
+            Assert.That(_channel.GetSeat(0).IsReady, Is.False);
+
+            _changed = 0;
+            seats[0] = new OnlineLobbySeat(PlayerId.Player1, 0, "Guest", true, false, isReady: true);
+            _channel.SetSeats(seats, 1, PlayerId.Player1, false);
+            Assert.That(_changed, Is.EqualTo(1));
+            Assert.That(_channel.GetSeat(0).IsReady, Is.True);
+        }
+
         [SetUp]
         public void SetUp()
         {

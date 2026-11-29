@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using AlienFarms.Core;
 using UnityEngine;
 
@@ -37,6 +38,11 @@ namespace AlienFarms.Data
         [NonSerialized] private string _displayName;
         [NonSerialized] private string _avatarId;
 
+        [NonSerialized] private string _roomName;
+        [NonSerialized] private bool _isPublic;
+        [NonSerialized] private int _maxPlayers;
+        [NonSerialized] private readonly HashSet<string> _kickedSessions = new HashSet<string>(StringComparer.Ordinal);
+
         /// <summary>Raised after any state change (status, code, participants, error).</summary>
         public event Action Changed;
 
@@ -45,6 +51,8 @@ namespace AlienFarms.Data
 
         /// <summary>Service side: create a session (this machine hosts).</summary>
         public event Action CreateRequested;
+        public event Action<OnlineRoomOptions> CreateWithOptionsRequested;
+        public event Action<string> JoinByIdRequested;
 
         /// <summary>Service side: join the session with the given (normalized) code.</summary>
         public event Action<string> JoinRequested;
@@ -100,6 +108,10 @@ namespace AlienFarms.Data
         public string DisplayName => IsCurrent ? _displayName ?? string.Empty : string.Empty;
         public string AvatarId => IsCurrent ? _avatarId ?? string.Empty : string.Empty;
 
+        public string RoomName => IsCurrent ? _roomName : null;
+        public bool IsPublic => IsCurrent && _isPublic;
+        public int MaxPlayers => IsCurrent ? _maxPlayers : 0;
+
         private bool IsCurrent => _generation == s_generation;
 
         private void OnEnable()
@@ -134,20 +146,97 @@ namespace AlienFarms.Data
         /// <summary>Asks the service to create a session. False (with an error key) when not allowed now.</summary>
         public bool RequestCreate()
         {
-            if (!OnlineSessionStatusRules.CanStartSession(Status))
+            if (!CanRequestSession())
             {
-                return Reject(Status == OnlineSessionStatus.InSession ? OnlineSessionErrorKeys.AlreadyInSession : OnlineSessionErrorKeys.Busy);
+                return false;
             }
 
-            return Dispatch(CreateRequested);
+            return CreateRequested != null || CreateWithOptionsRequested == null
+                ? Dispatch(CreateRequested)
+                : RequestCreate(OnlineRoomOptions.Default(DisplayName.Length > 0 ? DisplayName : LocalPlayerName));
+        }
+
+        public bool RequestCreate(in OnlineRoomOptions options)
+        {
+            if (!CanRequestSession())
+            {
+                return false;
+            }
+
+            Action<OnlineRoomOptions> request = CreateWithOptionsRequested;
+            if (request == null)
+            {
+                return Reject(OnlineSessionErrorKeys.NotConfigured);
+            }
+
+            ClearError();
+            request.Invoke(options);
+            return true;
+        }
+
+        public bool RequestJoinById(string sessionId)
+        {
+            if (!CanRequestSession())
+            {
+                return false;
+            }
+
+            if (!IsValidSessionId(sessionId))
+            {
+                return Reject(OnlineSessionErrorKeys.InvalidCode);
+            }
+
+            if (WasKickedFrom(sessionId))
+            {
+                return Reject(OnlineSessionErrorKeys.Kicked);
+            }
+
+            Action<string> request = JoinByIdRequested;
+            if (request == null)
+            {
+                return Reject(OnlineSessionErrorKeys.NotConfigured);
+            }
+
+            ClearError();
+            request.Invoke(sessionId);
+            return true;
+        }
+
+        private bool CanRequestSession()
+        {
+            if (OnlineSessionStatusRules.CanStartSession(Status))
+            {
+                return true;
+            }
+
+            return Reject(Status == OnlineSessionStatus.InSession ? OnlineSessionErrorKeys.AlreadyInSession : OnlineSessionErrorKeys.Busy);
+        }
+
+        private static bool IsValidSessionId(string sessionId)
+        {
+            if (string.IsNullOrEmpty(sessionId) || sessionId.Length > 64)
+            {
+                return false;
+            }
+
+            foreach (char character in sessionId)
+            {
+                if (!(character >= 'A' && character <= 'Z' || character >= 'a' && character <= 'z'
+                    || character >= '0' && character <= '9' || character == '-'))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         /// <summary>Asks the service to join by code. The code is normalized first; a malformed one is rejected here.</summary>
         public bool RequestJoin(string code)
         {
-            if (!OnlineSessionStatusRules.CanStartSession(Status))
+            if (!CanRequestSession())
             {
-                return Reject(Status == OnlineSessionStatus.InSession ? OnlineSessionErrorKeys.AlreadyInSession : OnlineSessionErrorKeys.Busy);
+                return false;
             }
 
             if (!SessionCodeFormat.TryNormalize(code, out string normalized))
@@ -194,9 +283,9 @@ namespace AlienFarms.Data
                 return Reject(OnlineSessionErrorKeys.RejoinExpired);
             }
 
-            if (!OnlineSessionStatusRules.CanStartSession(Status))
+            if (!CanRequestSession())
             {
-                return Reject(Status == OnlineSessionStatus.InSession ? OnlineSessionErrorKeys.AlreadyInSession : OnlineSessionErrorKeys.Busy);
+                return false;
             }
 
             return Dispatch(RejoinRequested);
@@ -303,6 +392,7 @@ namespace AlienFarms.Data
                 _avatarId = null;
                 _rejoinCode = null;
                 _rejoinExpiresAt = 0d;
+                _kickedSessions.Clear();
                 ClearSessionData();
             }
             else if (status == OnlineSessionStatus.Ready)
@@ -327,6 +417,7 @@ namespace AlienFarms.Data
                 _localPlayerName = null;
                 _displayName = null;
                 _avatarId = null;
+                _kickedSessions.Clear();
             }
 
             _localPlayerId = playerId;
@@ -359,6 +450,31 @@ namespace AlienFarms.Data
             _isHost = isHost;
             Changed?.Invoke();
         }
+
+        public void SetRoomInfo(string roomName, bool isPublic, int maxPlayers)
+        {
+            EnsureCurrent();
+            if (_roomName == roomName && _isPublic == isPublic && _maxPlayers == maxPlayers)
+            {
+                return;
+            }
+
+            _roomName = roomName;
+            _isPublic = isPublic;
+            _maxPlayers = maxPlayers;
+            Changed?.Invoke();
+        }
+
+        public void MarkKickedFrom(string sessionId)
+        {
+            EnsureCurrent();
+            if (IsValidSessionId(sessionId) && _kickedSessions.Add(sessionId))
+            {
+                Changed?.Invoke();
+            }
+        }
+
+        public bool WasKickedFrom(string sessionId) => IsCurrent && _kickedSessions.Contains(sessionId);
 
         /// <summary>Replaces the participant list with the first <paramref name="count"/> entries (at most <see cref="MaxParticipants"/>).</summary>
         public void SetParticipants(OnlineParticipant[] participants, int count)
@@ -431,6 +547,9 @@ namespace AlienFarms.Data
 
         private void ClearSessionData()
         {
+            _roomName = null;
+            _isPublic = false;
+            _maxPlayers = 0;
             _code = null;
             _isHost = false;
             for (int i = 0; i < MaxParticipants; i++)
@@ -458,6 +577,7 @@ namespace AlienFarms.Data
             _lastErrorKey = null;
             _rejoinCode = null;
             _rejoinExpiresAt = 0d;
+            _kickedSessions.Clear();
             ClearSessionData();
         }
 
