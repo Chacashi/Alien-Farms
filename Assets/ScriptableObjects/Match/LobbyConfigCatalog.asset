@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f638ea5956765b84684e161a94fc3f67, type: 3}
+  m_Name: LobbyConfigCatalog
+  m_EditorClassIdentifier: AlienFarms.Runtime::AlienFarms.Data.LobbyConfigCatalog
+  _maps:
+  - {fileID: 11400000, guid: 363bcfb2d8021fe4aa1ab3bee7c41c27, type: 2}
+  - {fileID: 11400000, guid: 2a515aaf0c1e124429916ca0cf47f2de, type: 2}
+  _modes:
+  - {fileID: 11400000, guid: 5face4857ef30864cb711029881ac811, type: 2}
+  - {fileID: 11400000, guid: 2f2aaaf18e8688e4db3771b773c2ddf5, type: 2}
+  _defaultMap: 0
+  _defaultMode: 0
+  _minPlayers: 2

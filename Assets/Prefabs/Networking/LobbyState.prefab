@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 1921056186837744926}
   - component: {fileID: 8359531186148601398}
   - component: {fileID: 7667788662444247607}
+  - component: {fileID: 7515292490543075842}
   m_Layer: 0
   m_Name: LobbyState
   m_TagString: Untagged
@@ -78,3 +79,21 @@ MonoBehaviour:
   _roster: {fileID: 11400000, guid: 3de2edb924d927747817895d267db547, type: 2}
   _lobbyChannel: {fileID: 11400000, guid: 67f61a2f450de3341a7ce9c7faea7e09, type: 2}
   _session: {fileID: 11400000, guid: e886cd36434b8b84582b8c99c48ae0c1, type: 2}
+  _catalog: {fileID: 11400000, guid: e26f705e78cf9934da2a5fffcf6cda8b, type: 2}
+  _matchSession: {fileID: 11400000, guid: bacc8b976cfcbbf4397203a3b15af683, type: 2}
+--- !u!114 &7515292490543075842
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1379145135651842686}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d9baf70f4a180b342a79db684ca7f6ea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AlienFarms.Networking::AlienFarms.Networking.Session.NetworkLobbyKick
+  ShowTopMostFoldoutHeaderGroup: 1
+  _anchor: {fileID: 11400000, guid: 73498404eacadb24f9a4e5c637046ab3, type: 2}
+  _lobbyChannel: {fileID: 11400000, guid: 67f61a2f450de3341a7ce9c7faea7e09, type: 2}
+  _lobbyState: {fileID: 7667788662444247607}

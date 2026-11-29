@@ -152,6 +152,8 @@ GameObject:
   - component: {fileID: 325854804231199025}
   - component: {fileID: 3099072218475056817}
   - component: {fileID: 8417985350411883967}
+  - component: {fileID: 5956853749320976787}
+  - component: {fileID: 6451125731118288414}
   m_Layer: 0
   m_Name: NetworkRoot
   m_TagString: Untagged
@@ -327,6 +329,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: AlienFarms.Networking::AlienFarms.Networking.Session.RelaySessionConnection
   _settings: {fileID: 11400000, guid: bbd39eff9786ae94ba8c4ad1657bab45, type: 2}
+  _catalog: {fileID: 11400000, guid: e26f705e78cf9934da2a5fffcf6cda8b, type: 2}
   _transport: {fileID: 7564429501961392232}
   _region: 
   _connectTimeoutSeconds: 20
@@ -347,6 +350,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: AlienFarms.Networking::AlienFarms.Networking.Session.OnlineSessionService
   _settings: {fileID: 11400000, guid: bbd39eff9786ae94ba8c4ad1657bab45, type: 2}
   _channel: {fileID: 11400000, guid: e886cd36434b8b84582b8c99c48ae0c1, type: 2}
+  _lobbyChannel: {fileID: 11400000, guid: 67f61a2f450de3341a7ce9c7faea7e09, type: 2}
+  _browserChannel: {fileID: 11400000, guid: c7dbc49206a5f7a429ecf7f5602a9f8d, type: 2}
   _session: {fileID: 11400000, guid: bacc8b976cfcbbf4397203a3b15af683, type: 2}
   _displayName: Player
   _signInOnStart: 1
@@ -450,6 +455,39 @@ MonoBehaviour:
   _profile: {fileID: 11400000, guid: c4eb8fb11359f884f90ecb1283368597, type: 2}
   _session: {fileID: 11400000, guid: e886cd36434b8b84582b8c99c48ae0c1, type: 2}
   _sessionService: {fileID: 8737395324864652958}
+--- !u!114 &5956853749320976787
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 783177356002245637}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 426e7246ca7a35e46865a4f5414d8b23, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AlienFarms.Networking::AlienFarms.Networking.Session.LobbyBrowserService
+  _browser: {fileID: 11400000, guid: c7dbc49206a5f7a429ecf7f5602a9f8d, type: 2}
+  _session: {fileID: 11400000, guid: e886cd36434b8b84582b8c99c48ae0c1, type: 2}
+  _sessionService: {fileID: 8737395324864652958}
+  _catalog: {fileID: 11400000, guid: e26f705e78cf9934da2a5fffcf6cda8b, type: 2}
+  _settings: {fileID: 11400000, guid: bbd39eff9786ae94ba8c4ad1657bab45, type: 2}
+--- !u!114 &6451125731118288414
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 783177356002245637}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 66e5368e38bbd9a46b195ceda096b065, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AlienFarms.Networking::AlienFarms.Networking.Session.SessionListingPublisher
+  _session: {fileID: 11400000, guid: e886cd36434b8b84582b8c99c48ae0c1, type: 2}
+  _lobby: {fileID: 11400000, guid: 67f61a2f450de3341a7ce9c7faea7e09, type: 2}
+  _connection: {fileID: 4585822164530064170}
+  _catalog: {fileID: 11400000, guid: e26f705e78cf9934da2a5fffcf6cda8b, type: 2}
 --- !u!1 &1165992470216084917
 GameObject:
   m_ObjectHideFlags: 0
