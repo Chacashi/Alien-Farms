@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8359531186148601398}
   - component: {fileID: 7667788662444247607}
   - component: {fileID: 7515292490543075842}
+  - component: {fileID: 4005424516918451118}
   m_Layer: 0
   m_Name: LobbyState
   m_TagString: Untagged
@@ -97,3 +98,23 @@ MonoBehaviour:
   _anchor: {fileID: 11400000, guid: 73498404eacadb24f9a4e5c637046ab3, type: 2}
   _lobbyChannel: {fileID: 11400000, guid: 67f61a2f450de3341a7ce9c7faea7e09, type: 2}
   _lobbyState: {fileID: 7667788662444247607}
+--- !u!114 &4005424516918451118
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1379145135651842686}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b54db40caafd19345accf1ece185b454, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: AlienFarms.Networking::AlienFarms.Networking.Session.NetworkLobbyChat
+  ShowTopMostFoldoutHeaderGroup: 1
+  _anchor: {fileID: 11400000, guid: 73498404eacadb24f9a4e5c637046ab3, type: 2}
+  _lobbyChannel: {fileID: 11400000, guid: 67f61a2f450de3341a7ce9c7faea7e09, type: 2}
+  _chatChannel: {fileID: 11400000, guid: d309e752049201540984d42e8a7d7d9f, type: 2}
+  _settings: {fileID: 11400000, guid: 1963124d39f0d964992d82a66a96ebd9, type: 2}
+  _catalog: {fileID: 11400000, guid: e26f705e78cf9934da2a5fffcf6cda8b, type: 2}
+  _lobbyState: {fileID: 7667788662444247607}
+  _kick: {fileID: 7515292490543075842}
