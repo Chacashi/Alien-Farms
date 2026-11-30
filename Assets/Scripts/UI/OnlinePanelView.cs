@@ -42,7 +42,7 @@ namespace AlienFarms.UI
         [SerializeField] private GameObject _profileRoot;
         [SerializeField, Tooltip("Root of the public lobby browser screen.")] private GameObject _browseRoot;
         [SerializeField, Tooltip("Root of the create-room form.")] private GameObject _createRoot;
-        [SerializeField, Tooltip("Root of the chat controls shown in the room.")] private GameObject _chatRoot;
+        [SerializeField, Tooltip("Optional chat controls shown in the room.")] private ChatPanelView _chat;
         [SerializeField, Tooltip("Busy overlay (blocks raycasts).")]
         private GameObject _busyRoot;
 
@@ -159,6 +159,7 @@ namespace AlienFarms.UI
         public event Action<PlayerId> KickRequested;
 
         public LobbyBrowserView Browser => _browser;
+        public ChatPanelView Chat => _chat;
         public CreateRoomView CreateRoom => _createRoom;
         public RoomConfigView RoomConfig => _roomConfig;
         public GameObject ReadySelectable => _readyButton != null && _readyButton.isActiveAndEnabled
@@ -186,7 +187,6 @@ namespace AlienFarms.UI
                 _roomLeave.TryGetComponent(out _leaveControl);
             }
 
-            SetActive(_chatRoot, false);
             _errorBinding = new LocalizedStringBinding(_errorEntry, RefreshError);
             _busyBinding = new LocalizedStringBinding(_busyEntry, RefreshBusy);
             _hintBinding = new LocalizedStringBinding(_hintEntry, RefreshHint);
@@ -198,6 +198,11 @@ namespace AlienFarms.UI
 
         private void OnEnable()
         {
+            if (_chat != null)
+            {
+                _chat.NavigationChanged += RewireRoomNavigation;
+            }
+
             _readyText.Enable();
             _visibilityText.Enable();
             _capacityText.Enable();
@@ -230,6 +235,11 @@ namespace AlienFarms.UI
 
         private void OnDisable()
         {
+            if (_chat != null)
+            {
+                _chat.NavigationChanged -= RewireRoomNavigation;
+            }
+
             _readyText.Disable();
             _visibilityText.Disable();
             _capacityText.Disable();
@@ -508,6 +518,7 @@ namespace AlienFarms.UI
             CollectRoomControl(_startButton);
             CollectRoomControl(_readyButton);
             CollectRoomControl(_leaveControl);
+            CollectRoomControl(_chat != null ? _chat.Input : null);
             if (_roomCardCount == cardCount && SameRoomNavigation())
             {
                 return;
@@ -519,6 +530,27 @@ namespace AlienFarms.UI
             for (int i = 0; i < _roomNavigation.Count; i++)
             {
                 OnlineVerticalNavigation.Append(ref last, _roomNavigation[i], i > 0 && i < _roomCardCount);
+            }
+
+            if (_chat != null && OnlineVerticalNavigation.IsUsable(_chat.Input))
+            {
+                Selectable input = _chat.Input;
+                Selectable send = _chat.Send;
+                Selectable phrase = _chat.Phrase(0);
+                Selectable firstPhrase = OnlineVerticalNavigation.IsUsable(phrase) ? phrase : null;
+                Navigation navigation = input.navigation;
+                navigation.selectOnRight = OnlineVerticalNavigation.IsUsable(send) ? send : null;
+                navigation.selectOnDown = firstPhrase;
+                input.navigation = navigation;
+
+                if (send != null)
+                {
+                    navigation = send.navigation;
+                    navigation.mode = Navigation.Mode.Explicit;
+                    navigation.selectOnLeft = input;
+                    navigation.selectOnDown = firstPhrase;
+                    send.navigation = navigation;
+                }
             }
         }
 
@@ -727,7 +759,7 @@ namespace AlienFarms.UI
                 Debug.LogWarning($"[{nameof(OnlinePanelView)}] Missing the hub Join or Back button on '{name}': their navigation does not follow BTN_Rejoin.", this);
             }
 
-            if (_browseRoot == null || _createRoot == null || _chatRoot == null || _browser == null
+            if (_browseRoot == null || _createRoot == null || _browser == null
                 || _createRoom == null || _roomConfig == null || _roomName == null || _visibility == null
                 || _capacity == null || _readyButton == null || _readyLabel == null || _readyResetNotice == null)
             {

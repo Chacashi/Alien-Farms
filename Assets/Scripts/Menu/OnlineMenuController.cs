@@ -54,6 +54,7 @@ namespace AlienFarms.Menu
         private bool _returnToTitleAfterProfile;
         private bool _dirty;
         private bool _focusPending;
+        private bool _chatFocusDeferred;
         private bool _hasShownScreen;
         private bool _shownReadOnly;
         private bool _shownLocked;
@@ -193,7 +194,8 @@ namespace AlienFarms.Menu
             TickRejoin();
 
             // Strictly after the frame that marked it: changes may come from a button click inside the event system.
-            if (!_isActive || !_dirty || Time.frameCount <= _dirtyFrame)
+            bool chatEditEnded = _chatFocusDeferred && _view.Chat?.IsEditing != true;
+            if (!_isActive || (_dirty ? Time.frameCount <= _dirtyFrame : !chatEditEnded))
             {
                 return;
             }
@@ -259,6 +261,7 @@ namespace AlienFarms.Menu
             _dirty = false;
             _shownRejoin = false;
             _focusPending = false;
+            _chatFocusDeferred = false;
             _focusOverride = null;
             if (_view != null)
             {
@@ -292,6 +295,11 @@ namespace AlienFarms.Menu
                     Back();
                     return true;
                 case OnlineScreen.Room:
+                    if (_view != null && _view.Chat?.ConsumeTextCancel() == true)
+                    {
+                        return true;
+                    }
+
                     if (_view != null && _view.CancelKickConfirmation())
                     {
                         return true;
@@ -776,13 +784,21 @@ namespace AlienFarms.Menu
             }
 
             bool roleChanged = screen == OnlineScreen.Room && (readOnly != _shownReadOnly || locked != _shownLocked);
-            if (screenChanged || roleChanged || _focusPending)
+            bool focusRequested = screenChanged || roleChanged || _focusPending;
+            bool moveFocus = !focusRequested && ((screen == OnlineScreen.Room && ShouldMoveRoomFocus(canStart))
+                || (screen == OnlineScreen.Browse && SelectionUnavailable())
+                || (screen == OnlineScreen.Profile && ShouldMoveProfileFocus()));
+            _chatFocusDeferred = !screenChanged && screen == OnlineScreen.Room
+                && _view.Chat?.IsEditing == true && (focusRequested || moveFocus);
+            if (_chatFocusDeferred)
+            {
+                _focusPending = true;
+            }
+            else if (focusRequested)
             {
                 ApplyFocus(screen, readOnly, locked, canStart, screenChanged || roleChanged);
             }
-            else if ((screen == OnlineScreen.Room && ShouldMoveRoomFocus(canStart))
-                || (screen == OnlineScreen.Browse && SelectionUnavailable())
-                || (screen == OnlineScreen.Profile && ShouldMoveProfileFocus()))
+            else if (moveFocus)
             {
                 // The focused control stopped being usable: pick the default again.
                 ApplyFocus(screen, readOnly, locked, canStart, true);
