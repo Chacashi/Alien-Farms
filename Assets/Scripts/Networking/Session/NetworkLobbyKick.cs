@@ -1,7 +1,9 @@
+using System;
 using System.Collections;
 using AlienFarms.Core;
 using AlienFarms.Data;
 using AlienFarms.Networking.Data;
+using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -27,6 +29,8 @@ namespace AlienFarms.Networking.Session
         // A 1v1 lobby has only one remote seat to kick.
         private ulong _pendingClientId;
         private string _pendingUgsId;
+
+        internal event Action<PlayerId, FixedString32Bytes> KickAccepted;
 
         public override void OnNetworkSpawn()
         {
@@ -79,6 +83,7 @@ namespace AlienFarms.Networking.Session
 
             _pendingClientId = target.ClientId;
             _pendingUgsId = target.UgsPlayerId.ToString();
+            KickAccepted?.Invoke(target.Id, target.DisplayName);
             approval.NotifyLeaving(target.ClientId);
             root.LeaveNotice.SendKickNotice(target.ClientId);
             _disconnectDelay = StartCoroutine(DisconnectAfterNotice(target.ClientId));

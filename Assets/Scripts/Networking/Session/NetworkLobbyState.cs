@@ -66,6 +66,8 @@ namespace AlienFarms.Networking.Session
 
         internal OnlineLobbyPhase Phase => _phase.Value;
 
+        internal string LocalUgsId => _session != null ? _session.LocalPlayerId : null;
+
         private int RequiredSeats => Mathf.Min(_settings != null ? _settings.MaxPlayers : MaxSeats, MaxSeats);
 
         private int RosterCount => _roster != null ? _roster.Count : 0;

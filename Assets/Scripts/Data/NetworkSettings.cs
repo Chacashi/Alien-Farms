@@ -12,7 +12,7 @@ namespace AlienFarms.Data
         // 1v1: host + 1 client; not adjustable
         public const int SessionCapacity = 2;
 
-        private const int MinimumProtocolVersion = 7;
+        private const int MinimumProtocolVersion = 8;
 
         [Header("Session")]
         // History: 1 = payload with CharacterIndex (1.5); 2 = character picked in the room, removed from the payload (2.3);
@@ -21,6 +21,7 @@ namespace AlienFarms.Data
         // 5 = NetworkBomb replicates its original spawn tick.
         // 6 = Ready flag in LobbySlotEntry + LobbyConfigState (lobby C2).
         // 7 = round duration and map/mode selection replicated by NetworkMatchState (lobby C5).
+        // 8 = lobby chat (NetworkLobbyChat on LobbyState).
         [SerializeField, Min(1), Tooltip("Connection protocol version; clients with a different one are rejected. Bump it whenever the connection payload or any replicated layout changes.")]
         private int _protocolVersion = MinimumProtocolVersion;
 
