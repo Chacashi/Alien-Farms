@@ -59,6 +59,9 @@ namespace AlienFarms.Networking.Session
         private readonly OnlineLobbySeat[] _publishSeats = new OnlineLobbySeat[MaxSeats];
         private readonly FixedString32Bytes[] _nameSources = new FixedString32Bytes[MaxSeats];
         private readonly string[] _names = new string[MaxSeats];
+        private readonly FixedString64Bytes[] _ugsIdSources = new FixedString64Bytes[MaxSeats];
+        private readonly string[] _ugsIds = new string[MaxSeats];
+        private readonly ulong[] _ugsIdClients = new ulong[MaxSeats];
 
         private NetworkManager _manager;
         private bool _serverSubscribed;
@@ -67,6 +70,7 @@ namespace AlienFarms.Networking.Session
         internal OnlineLobbyPhase Phase => _phase.Value;
 
         internal string LocalUgsId => _session != null ? _session.LocalPlayerId : null;
+        internal event Action SessionChanged;
 
         private int RequiredSeats => Mathf.Min(_settings != null ? _settings.MaxPlayers : MaxSeats, MaxSeats);
 
@@ -466,6 +470,7 @@ namespace AlienFarms.Networking.Session
         {
             Publish();
             PublishConfig(_config.Value);
+            SessionChanged?.Invoke();
         }
 
         private void HandleConfigChanged(LobbyConfigState previous, LobbyConfigState current)
@@ -506,6 +511,7 @@ namespace AlienFarms.Networking.Session
             ulong localClientId = _manager.LocalClientId;
             int count = Mathf.Min(_entries.Count, MaxSeats);
             PlayerId localId = PlayerId.None;
+            ServerSlotDirectory slots = IsServer ? _anchor?.Slots : null;
             for (int i = 0; i < count; i++)
             {
                 LobbySlotEntry entry = _entries[i];
@@ -525,8 +531,18 @@ namespace AlienFarms.Networking.Session
                 }
 
                 int character = entry.HasCharacter ? entry.CharacterIndex : OnlineLobbySeat.NoCharacter;
+                FixedString64Bytes ugsId = slots != null && slots.TryGetByClient(entry.ClientId, out PlayerSlot slot)
+                    ? slot.UgsPlayerId
+                    : IsServer && _ugsIdClients[i] == entry.ClientId ? _ugsIdSources[i] : default;
+                _ugsIdClients[i] = entry.ClientId;
+                if (!_ugsIdSources[i].Equals(ugsId))
+                {
+                    _ugsIdSources[i] = ugsId;
+                    _ugsIds[i] = ugsId.Length == 0 ? null : ugsId.ToString();
+                }
+
                 _publishSeats[i] = new OnlineLobbySeat(entry.Id, character, _names[i], isLocal,
-                    entry.ClientId == NetworkManager.ServerClientId, entry.IsReady);
+                    entry.ClientId == NetworkManager.ServerClientId, entry.IsReady, _ugsIds[i]);
             }
 
             bool canStart = LobbyRules.CanStart(_publishEntries, count, RequiredSeats, NetworkManager.ServerClientId);

@@ -39,7 +39,8 @@ namespace AlienFarms.Editor
 
         private static bool IsProjectComponent(MonoBehaviour behaviour)
         {
-            if (behaviour == null || behaviour is LocalizedText)
+            // TMP_InputField subclasses (ChatInputField) only reference their placeholder; they never write it.
+            if (behaviour == null || behaviour is LocalizedText || behaviour is TMP_InputField)
             {
                 return false;
             }

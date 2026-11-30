@@ -13,6 +13,7 @@ namespace AlienFarms.Networking.Session
     public sealed class NetworkLobbyChat : NetworkBehaviour
     {
         private const int MaxSeats = OnlineLobbyChannel.MaxSeats;
+        private const double TooFastNoticeInterval = 1.0;
 
         [Header("Room chat")]
         [SerializeField, Tooltip("Runtime anchor shared with NetworkLobbyState.")]
@@ -39,14 +40,18 @@ namespace AlienFarms.Networking.Session
         private readonly NetworkList<LobbyChatEntry> _history = new NetworkList<LobbyChatEntry>(
             readPerm: NetworkVariableReadPermission.Everyone, writePerm: NetworkVariableWritePermission.Server);
         private readonly ChatRateState[] _rate = new ChatRateState[MaxSeats];
+        private readonly double[] _lastTooFast = new double[MaxSeats];
         private readonly double[] _lastReady = new double[MaxSeats];
         private readonly FixedString64Bytes[] _bucketOwners = new FixedString64Bytes[MaxSeats];
         private readonly ChatPresenceTracker _presence = new ChatPresenceTracker();
         private readonly OnlineLobbySeat[] _seats = new OnlineLobbySeat[MaxSeats];
-        private readonly ChatPresenceChange[] _changes = new ChatPresenceChange[MaxSeats];
+        private readonly ChatPresenceChange[] _changes = new ChatPresenceChange[MaxSeats * 2];
 
         private uint _nextSequence;
         private OnlineLobbyConfig _lastConfig;
+        private int _historyCapacity;
+        private string _historyLocalUgsId;
+        private PlayerId _historyLocalSeat;
         private bool _subscribed;
         private bool _serverSubscribed;
 
@@ -65,6 +70,8 @@ namespace AlienFarms.Networking.Session
 
             _chatChannel.SetAvailable(false);
             _chatChannel.ClearReject();
+            _historyCapacity = _settings.HistorySize;
+            _chatChannel.SetCapacity(_historyCapacity);
             if (IsServer)
             {
                 _history.Clear();
@@ -73,6 +80,7 @@ namespace AlienFarms.Networking.Session
                 {
                     _bucketOwners[i] = default;
                     ChatRateRules.Reset(ref _rate[i]);
+                    _lastTooFast[i] = double.NegativeInfinity;
                     _lastReady[i] = double.NegativeInfinity;
                 }
 
@@ -84,6 +92,8 @@ namespace AlienFarms.Networking.Session
             }
 
             RebuildHistory();
+            _lobbyChannel.Changed += RefreshHistoryIdentity;
+            _lobbyState.SessionChanged += RefreshHistoryIdentity;
             _history.OnListChanged += HandleHistoryChanged;
             _chatChannel.SendRequested += HandleSendRequested;
             _chatChannel.PhraseRequested += HandlePhraseRequested;
@@ -111,6 +121,8 @@ namespace AlienFarms.Networking.Session
             if (_subscribed)
             {
                 _subscribed = false;
+                _lobbyChannel.Changed -= RefreshHistoryIdentity;
+                _lobbyState.SessionChanged -= RefreshHistoryIdentity;
                 _history.OnListChanged -= HandleHistoryChanged;
                 _chatChannel.SendRequested -= HandleSendRequested;
                 _chatChannel.PhraseRequested -= HandlePhraseRequested;
@@ -162,17 +174,31 @@ namespace AlienFarms.Networking.Session
             PlayerSlot seat = FindSender(sender);
             bool seated = seat.Id != PlayerId.None;
             bool banned = seated && _anchor.Approval.IsBanned(seat.UgsPlayerId);
-            string clean = kind == ChatLineKind.Text ? ChatTextRules.Clean(text.ToString()) : string.Empty;
             ChatRejectReason reason = LobbyChatRules.Evaluate(IsOpen, seated, banned, kind, arg,
-                _settings.PhraseCount, clean.Length == 0, rateOk: true);
-            if (reason == ChatRejectReason.None && !ConsumeRate(seat))
-            {
-                reason = ChatRejectReason.TooFast;
-            }
-
+                _settings.PhraseCount, cleanEmpty: false, rateOk: true);
             if (reason != ChatRejectReason.None)
             {
                 ChatRejectedRpc((byte)reason, RpcTarget.Single(sender, RpcTargetUse.Temp));
+                return;
+            }
+
+            string clean = kind == ChatLineKind.Text ? ChatTextRules.Clean(text.ToString()) : string.Empty;
+            if (kind == ChatLineKind.Text && clean.Length == 0)
+            {
+                ChatRejectedRpc((byte)ChatRejectReason.Empty, RpcTarget.Single(sender, RpcTargetUse.Temp));
+                return;
+            }
+
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (!ConsumeRate(seat, now))
+            {
+                int index = (int)seat.Id - 1;
+                if (now >= _lastTooFast[index] + TooFastNoticeInterval)
+                {
+                    _lastTooFast[index] = now;
+                    ChatRejectedRpc((byte)ChatRejectReason.TooFast, RpcTarget.Single(sender, RpcTargetUse.Temp));
+                }
+
                 return;
             }
 
@@ -197,7 +223,7 @@ namespace AlienFarms.Networking.Session
             return default;
         }
 
-        private bool ConsumeRate(in PlayerSlot seat)
+        private bool ConsumeRate(in PlayerSlot seat, double now)
         {
             int index = (int)seat.Id - 1;
             if (!_bucketOwners[index].Equals(seat.UgsPlayerId))
@@ -206,7 +232,7 @@ namespace AlienFarms.Networking.Session
                 ChatRateRules.Reset(ref _rate[index]);
             }
 
-            return ChatRateRules.TryConsume(ref _rate[index], Time.realtimeSinceStartupAsDouble, _settings.Limits);
+            return ChatRateRules.TryConsume(ref _rate[index], now, _settings.Limits);
         }
 
         private int CopySeats()
@@ -288,7 +314,7 @@ namespace AlienFarms.Networking.Session
         private void AppendEntry(ChatLineKind kind, PlayerId seat, byte arg, in FixedString64Bytes ugsId,
             in FixedString32Bytes name, in FixedString128Bytes text)
         {
-            while (_history.Count >= _settings.HistorySize)
+            while (_history.Count >= _historyCapacity)
             {
                 _history.RemoveAt(0);
             }
@@ -304,7 +330,7 @@ namespace AlienFarms.Networking.Session
                 case NetworkListEvent<LobbyChatEntry>.EventType.Add:
                     // At capacity the channel ring also evicts its oldest entry.
                     if (_chatChannel.Count == _history.Count - 1
-                        || _chatChannel.Count == LobbyChatChannel.MaxLines && _history.Count == LobbyChatChannel.MaxLines)
+                        || _chatChannel.Count == _historyCapacity && _history.Count == _historyCapacity)
                     {
                         PublishEntry(change.Value);
                     }
@@ -323,8 +349,19 @@ namespace AlienFarms.Networking.Session
             }
         }
 
+        private void RefreshHistoryIdentity()
+        {
+            if (_historyLocalSeat != _lobbyChannel.LocalPlayerId
+                || !string.Equals(_historyLocalUgsId, _lobbyState.LocalUgsId, StringComparison.Ordinal))
+            {
+                RebuildHistory();
+            }
+        }
+
         private void RebuildHistory()
         {
+            _historyLocalUgsId = _lobbyState.LocalUgsId;
+            _historyLocalSeat = _lobbyChannel.LocalPlayerId;
             string reject = _chatChannel.LastRejectKey;
             _chatChannel.Clear();
             for (int i = 0; i < _history.Count; i++)
@@ -336,7 +373,7 @@ namespace AlienFarms.Networking.Session
         }
 
         private void PublishEntry(in LobbyChatEntry entry) =>
-            _chatChannel.Append(entry.ToChatLine(_lobbyState.LocalUgsId, _lobbyChannel.LocalPlayerId));
+            _chatChannel.Append(entry.ToChatLine(_historyLocalUgsId, _historyLocalSeat));
 
         private static FixedString32Bytes SanitizeName(string name) =>
             new FixedString32Bytes(DisplayNameSanitizer.FitToPayload(DisplayNameSanitizer.Sanitize(name)));

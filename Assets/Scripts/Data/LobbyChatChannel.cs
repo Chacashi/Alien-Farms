@@ -11,7 +11,7 @@ namespace AlienFarms.Data
 
         private static int _currentGeneration;
 
-        [NonSerialized] private readonly ChatHistoryBuffer<ChatLine> _history = new ChatHistoryBuffer<ChatLine>(MaxLines);
+        [NonSerialized] private ChatHistoryBuffer<ChatLine> _history = new ChatHistoryBuffer<ChatLine>(MaxLines);
         [NonSerialized] private int _generation = -1;
         [NonSerialized] private int _revision;
         [NonSerialized] private bool _isAvailable;
@@ -75,6 +75,33 @@ namespace AlienFarms.Data
             EnsureCurrent();
             _history.Add(line);
             NotifyChanged();
+        }
+
+        public void SetCapacity(int capacity)
+        {
+            if (capacity <= 0 || capacity > MaxLines)
+            {
+                throw new ArgumentOutOfRangeException(nameof(capacity));
+            }
+
+            EnsureCurrent();
+            if (_history.Capacity == capacity)
+            {
+                return;
+            }
+
+            var history = new ChatHistoryBuffer<ChatLine>(capacity);
+            int first = Math.Max(0, _history.Count - capacity);
+            for (int i = first; i < _history.Count; i++)
+            {
+                history.Add(_history[i]);
+            }
+
+            _history = history;
+            if (first > 0)
+            {
+                NotifyChanged();
+            }
         }
 
         public void Clear()

@@ -18,6 +18,7 @@ namespace AlienFarms.Core
         }
 
         public int Count { get; private set; }
+        public int Capacity => _items.Length;
 
         public T this[int index] => (uint)index < (uint)Count
             ? _items[PhysicalIndex(index)]

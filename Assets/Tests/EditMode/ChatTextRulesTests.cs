@@ -35,16 +35,22 @@ namespace AlienFarms.Tests
         }
 
         [Test]
-        public void Clean_DoesNotSplitSurrogateAtEitherLimit()
+        public void Clean_RemovesSupplementaryCharactersBeforeApplyingLimits()
         {
             const string emoji = "\U0001F642";
             string charBoundary = new string('x', 119);
             string byteBoundary = new string('é', 61);
 
-            Assert.That(ChatTextRules.Clean(charBoundary + emoji), Is.EqualTo(charBoundary));
-            Assert.That(ChatTextRules.Clean(byteBoundary + emoji), Is.EqualTo(byteBoundary));
-            Assert.That(ChatTextRules.Clean(byteBoundary.Substring(1) + "x" + emoji),
-                Is.EqualTo(byteBoundary.Substring(1) + "x" + emoji));
+            Assert.That(ChatTextRules.Clean(charBoundary + emoji + "x"), Is.EqualTo(charBoundary + "x"));
+            Assert.That(ChatTextRules.Clean(byteBoundary + emoji + "xyz"), Is.EqualTo(byteBoundary + "xyz"));
+            Assert.That(ChatTextRules.Clean("a" + emoji + "b"), Is.EqualTo("ab"));
+        }
+
+        [Test]
+        public void Clean_RemovesUnpairedSurrogates()
+        {
+            Assert.That(ChatTextRules.Clean("a\uD800b"), Is.EqualTo("ab"));
+            Assert.That(ChatTextRules.Clean("a\uDC00"), Is.EqualTo("a"));
         }
 
         [Test]

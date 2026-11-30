@@ -56,10 +56,32 @@ namespace AlienFarms.Tests
             AssertChange(ChatLineKind.Left, seats[1]);
         }
 
-        private void AssertChange(ChatLineKind kind, OnlineLobbySeat seat)
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Update_ReportsReplacementByUgsIdAndClearsKick(bool kicked)
         {
-            Assert.That(_changes[0].Kind, Is.EqualTo(kind));
-            Assert.That(_changes[0].Seat, Is.EqualTo(seat));
+            var tracker = new ChatPresenceTracker();
+            var previous = new OnlineLobbySeat(PlayerId.Player2, 0, "Guest", false, false, false, "previous");
+            var current = new OnlineLobbySeat(PlayerId.Player2, 0, "Guest", false, false, true, "current");
+            var seats = new[] { previous };
+            tracker.Prime(seats, 1);
+            if (kicked)
+            {
+                tracker.MarkKicked(PlayerId.Player2);
+            }
+
+            seats[0] = current;
+            Assert.That(tracker.Update(seats, 1, _changes), Is.EqualTo(2));
+            AssertChange(ChatLineKind.Left, previous);
+            AssertChange(ChatLineKind.Joined, current, 1);
+            Assert.That(tracker.Update(seats, 0, _changes), Is.EqualTo(1));
+            AssertChange(ChatLineKind.Left, current);
+        }
+
+        private void AssertChange(ChatLineKind kind, OnlineLobbySeat seat, int index = 0)
+        {
+            Assert.That(_changes[index].Kind, Is.EqualTo(kind));
+            Assert.That(_changes[index].Seat, Is.EqualTo(seat));
         }
 
         private static OnlineLobbySeat Seat(PlayerId id, bool ready = false)

@@ -14,9 +14,18 @@ namespace AlienFarms.UI
 
         private void Awake()
         {
-            if (_time != null) _time.richText = false;
-            if (_name != null) _name.richText = false;
-            if (_body != null) _body.richText = false;
+            UseLiteralText(_time);
+            UseLiteralText(_name);
+            UseLiteralText(_body);
+        }
+
+        private static void UseLiteralText(TMP_Text label)
+        {
+            if (label != null)
+            {
+                label.richText = false;
+                label.parseCtrlCharacters = false;
+            }
         }
 
         public void Render(in ChatLine line, string body, Color nameColor)

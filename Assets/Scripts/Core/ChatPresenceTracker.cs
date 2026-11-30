@@ -28,29 +28,25 @@ namespace AlienFarms.Core
             ValidateCount(seats, count);
             OnlineLobbySeat first = FindSeat(seats, count, PlayerId.Player1);
             OnlineLobbySeat second = FindSeat(seats, count, PlayerId.Player2);
-            ChatPresenceChange? firstChange = Compare(_first, first, _firstKicked, readyReset);
-            ChatPresenceChange? secondChange = Compare(_second, second, _secondKicked, readyReset);
-            int changeCount = (firstChange.HasValue ? 1 : 0) + (secondChange.HasValue ? 1 : 0);
+            bool firstReplaced = IsReplacement(_first, first);
+            bool secondReplaced = IsReplacement(_second, second);
+            ChatPresenceChange? firstChange = Compare(_first, first, _firstKicked, readyReset, firstReplaced);
+            ChatPresenceChange? secondChange = Compare(_second, second, _secondKicked, readyReset, secondReplaced);
+            int changeCount = (firstChange.HasValue ? 1 : 0) + (secondChange.HasValue ? 1 : 0)
+                + (firstReplaced ? 1 : 0) + (secondReplaced ? 1 : 0);
             if (output.Length < changeCount)
             {
                 throw new ArgumentException("Output is too short for the presence changes.", nameof(output));
             }
 
             int written = 0;
-            if (firstChange.HasValue)
-            {
-                output[written++] = firstChange.Value;
-            }
-
-            if (secondChange.HasValue)
-            {
-                output[written++] = secondChange.Value;
-            }
+            WriteChanges(output, ref written, _first, firstChange, firstReplaced);
+            WriteChanges(output, ref written, _second, secondChange, secondReplaced);
 
             _first = first;
             _second = second;
-            _firstKicked &= first.Id != PlayerId.None;
-            _secondKicked &= second.Id != PlayerId.None;
+            _firstKicked &= first.Id != PlayerId.None && !firstReplaced;
+            _secondKicked &= second.Id != PlayerId.None && !secondReplaced;
             return written;
         }
 
@@ -60,15 +56,34 @@ namespace AlienFarms.Core
             _secondKicked |= seat == PlayerId.Player2 && _second.Id == seat;
         }
 
+        private static bool IsReplacement(in OnlineLobbySeat previous, in OnlineLobbySeat current) =>
+            previous.Id != PlayerId.None && current.Id != PlayerId.None
+            && !string.IsNullOrEmpty(previous.UgsPlayerId) && !string.IsNullOrEmpty(current.UgsPlayerId)
+            && !string.Equals(previous.UgsPlayerId, current.UgsPlayerId, StringComparison.Ordinal);
+
+        private static void WriteChanges(Span<ChatPresenceChange> output, ref int written,
+            in OnlineLobbySeat previous, ChatPresenceChange? change, bool replaced)
+        {
+            if (replaced)
+            {
+                output[written++] = new ChatPresenceChange(ChatLineKind.Left, previous);
+            }
+
+            if (change.HasValue)
+            {
+                output[written++] = change.Value;
+            }
+        }
+
         private static ChatPresenceChange? Compare(in OnlineLobbySeat previous, in OnlineLobbySeat current,
-            bool kicked, bool readyReset)
+            bool kicked, bool readyReset, bool replaced)
         {
             if (current.Id == PlayerId.None)
             {
                 return previous.Id == PlayerId.None || kicked ? null : new ChatPresenceChange(ChatLineKind.Left, previous);
             }
 
-            if (previous.Id == PlayerId.None)
+            if (previous.Id == PlayerId.None || replaced)
             {
                 return new ChatPresenceChange(ChatLineKind.Joined, current);
             }

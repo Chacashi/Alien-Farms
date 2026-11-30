@@ -9,26 +9,42 @@ namespace AlienFarms.Core
 
         public static string Clean(string raw)
         {
-            string clean = PlayerProfileRules.SanitizeText(raw, MaxChars);
-            int firstRepeat = clean.IndexOf("  ", StringComparison.Ordinal);
-            if (firstRepeat >= 0)
+            if (string.IsNullOrEmpty(raw))
             {
-                Span<char> collapsed = stackalloc char[MaxChars];
-                clean.AsSpan(0, firstRepeat + 1).CopyTo(collapsed);
-                int length = firstRepeat + 1;
-                for (int i = length; i < clean.Length; i++)
-                {
-                    char current = clean[i];
-                    if (current != ' ' || collapsed[length - 1] != ' ')
-                    {
-                        collapsed[length++] = current;
-                    }
-                }
-
-                clean = new string(collapsed.Slice(0, length));
+                return string.Empty;
             }
 
-            return DisplayNameSanitizer.CutToUtf8(clean, MaxBytes).TrimEnd();
+            Span<char> clean = stackalloc char[MaxChars];
+            int length = 0;
+            int bytes = 0;
+            foreach (char character in raw)
+            {
+                bool lineBreak = character == '\r' || character == '\n' || character == '\u2028' || character == '\u2029';
+                if (!lineBreak && (char.IsSurrogate(character) || !DisplayNameSanitizer.IsAllowedChar(character)))
+                {
+                    continue;
+                }
+
+                char current = lineBreak ? ' ' : character;
+                if ((length == 0 && char.IsWhiteSpace(current))
+                    || (length > 0 && current == ' ' && clean[length - 1] == ' '))
+                {
+                    continue;
+                }
+
+                int width = current < 0x80 ? 1 : current < 0x800 ? 2 : 3;
+                if (length == MaxChars || bytes + width > MaxBytes)
+                {
+                    break;
+                }
+
+                clean[length++] = current;
+                bytes += width;
+            }
+
+            ReadOnlySpan<char> result = clean.Slice(0, length);
+            result = result.TrimEnd();
+            return raw.AsSpan().SequenceEqual(result) ? raw : new string(result);
         }
 
         public static bool IsSendable(string raw) => Clean(raw).Length != 0;

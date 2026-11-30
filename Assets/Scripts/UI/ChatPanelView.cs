@@ -45,7 +45,8 @@ namespace AlienFarms.UI
             && (_input.isFocused || Time.frameCount == _resumeEditFrame);
         public Selectable Input => _input;
         public Selectable Send => _send;
-        public Selectable Phrase(int index) => (uint)index < (uint)_phrases.Length ? _phrases[index] : null;
+        public Selectable Phrase(int index) => (uint)index < (uint)PhraseCount ? _phrases[index] : null;
+        private int PhraseCount => _phrases?.Length ?? 0;
 
         private void Awake()
         {
@@ -55,6 +56,7 @@ namespace AlienFarms.UI
                 if (_input.textComponent != null)
                 {
                     _input.textComponent.richText = false;
+                    _input.textComponent.parseCtrlCharacters = false;
                 }
 
                 _input.shouldActivateOnSelect = false;
@@ -63,7 +65,7 @@ namespace AlienFarms.UI
                 _input.characterLimit = ChatTextRules.MaxChars;
             }
 
-            _phraseHandlers = new UnityAction[_phrases.Length];
+            _phraseHandlers = new UnityAction[PhraseCount];
             for (int i = 0; i < _phraseHandlers.Length; i++)
             {
                 int phraseId = i;
@@ -178,7 +180,7 @@ namespace AlienFarms.UI
 
         private void BindPhrases(bool bind)
         {
-            for (int i = 0; i < _phrases.Length; i++)
+            for (int i = 0; i < PhraseCount; i++)
             {
                 Button button = _phrases[i];
                 if (button == null)
@@ -200,7 +202,7 @@ namespace AlienFarms.UI
                 if (!available) ClearDraft();
                 if (_input != null) _input.interactable = available;
                 if (_send != null) _send.interactable = available;
-                for (int i = 0; i < _phrases.Length; i++)
+                for (int i = 0; i < PhraseCount; i++)
                 {
                     if (_phrases[i] != null)
                     {
@@ -255,7 +257,8 @@ namespace AlienFarms.UI
 
         private void RenderRows()
         {
-            for (int i = 0; i < _rows.Length; i++)
+            int rowCount = _rows?.Length ?? 0;
+            for (int i = 0; i < rowCount; i++)
             {
                 ChatLineRowView row = _rows[i];
                 if (row == null)
@@ -311,7 +314,19 @@ namespace AlienFarms.UI
                 ChatLineKind.ModeChanged => _texts.Get(_catalog?.GetMode(line.Arg)?.NameKey),
                 _ => line.SenderName
             };
-            return argument != null ? string.Format(format, argument) : string.Empty;
+            if (argument == null)
+            {
+                return string.Empty;
+            }
+
+            try
+            {
+                return string.Format(format, argument);
+            }
+            catch (FormatException)
+            {
+                return format;
+            }
         }
 
         private void OnValidate()

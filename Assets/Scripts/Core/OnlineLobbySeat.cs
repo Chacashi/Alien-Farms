@@ -14,6 +14,12 @@ namespace AlienFarms.Core
         }
 
         public OnlineLobbySeat(PlayerId id, int characterIndex, string displayName, bool isLocal, bool isHost, bool isReady)
+            : this(id, characterIndex, displayName, isLocal, isHost, isReady, null)
+        {
+        }
+
+        public OnlineLobbySeat(PlayerId id, int characterIndex, string displayName, bool isLocal, bool isHost,
+            bool isReady, string ugsPlayerId)
         {
             Id = id;
             CharacterIndex = characterIndex < 0 ? NoCharacter : characterIndex;
@@ -21,6 +27,7 @@ namespace AlienFarms.Core
             IsLocal = isLocal;
             IsHost = isHost;
             IsReady = isReady;
+            UgsPlayerId = ugsPlayerId;
         }
 
         public PlayerId Id { get; }
@@ -38,6 +45,8 @@ namespace AlienFarms.Core
 
         public bool IsReady { get; }
 
+        public string UgsPlayerId { get; }
+
         public bool HasCharacter => CharacterIndex != NoCharacter;
 
         public bool Equals(OnlineLobbySeat other)
@@ -47,7 +56,8 @@ namespace AlienFarms.Core
                 && string.Equals(DisplayName, other.DisplayName, StringComparison.Ordinal)
                 && IsLocal == other.IsLocal
                 && IsHost == other.IsHost
-                && IsReady == other.IsReady;
+                && IsReady == other.IsReady
+                && string.Equals(UgsPlayerId, other.UgsPlayerId, StringComparison.Ordinal);
         }
 
         public override bool Equals(object obj)
@@ -57,7 +67,7 @@ namespace AlienFarms.Core
 
         public override int GetHashCode()
         {
-            return HashCode.Combine((int)Id, CharacterIndex, DisplayName, IsLocal, IsHost, IsReady);
+            return HashCode.Combine((int)Id, CharacterIndex, DisplayName, IsLocal, IsHost, IsReady, UgsPlayerId);
         }
     }
 }
