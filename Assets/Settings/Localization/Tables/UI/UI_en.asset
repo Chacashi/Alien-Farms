@@ -1054,6 +1054,66 @@ MonoBehaviour:
     m_Localized: '{0}/{1}'
     m_Metadata:
       m_Items: []
+  - m_Id: 10673789394997248
+    m_Localized: Room chat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717504
+    m_Localized: "Type a message\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717505
+    m_Localized: Send
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717506
+    m_Localized: Ready!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717507
+    m_Localized: Wait
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717508
+    m_Localized: GG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717509
+    m_Localized: Hi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717510
+    m_Localized: '{0} joined the room'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717511
+    m_Localized: '{0} left the room'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717512
+    m_Localized: '{0} is ready'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717513
+    m_Localized: The host changed the map to {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717514
+    m_Localized: The host changed the mode to {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717515
+    m_Localized: '{0} was kicked'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717516
+    m_Localized: 'Slow down: wait a moment'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717517
+    m_Localized: Chat is not available right now
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

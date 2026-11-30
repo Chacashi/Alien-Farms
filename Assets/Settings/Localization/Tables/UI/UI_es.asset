@@ -1055,6 +1055,66 @@ MonoBehaviour:
     m_Localized: '{0}/{1}'
     m_Metadata:
       m_Items: []
+  - m_Id: 10673789394997248
+    m_Localized: Chat de la sala
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717504
+    m_Localized: "Escribe un mensaje\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717505
+    m_Localized: Enviar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717506
+    m_Localized: "\xA1Listo!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717507
+    m_Localized: Espera
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717508
+    m_Localized: GG
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717509
+    m_Localized: Hola
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717510
+    m_Localized: "{0} se uni\xF3 a la sala"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717511
+    m_Localized: "{0} sali\xF3 de la sala"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717512
+    m_Localized: "{0} est\xE1 listo"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717513
+    m_Localized: "El anfitri\xF3n cambi\xF3 el mapa a {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717514
+    m_Localized: "El anfitri\xF3n cambi\xF3 el modo a {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717515
+    m_Localized: '{0} fue expulsado'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717516
+    m_Localized: "Vas muy r\xE1pido: espera un momento"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717517
+    m_Localized: "El chat no est\xE1 disponible ahora"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

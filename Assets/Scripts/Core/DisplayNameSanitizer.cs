@@ -77,6 +77,16 @@ namespace AlienFarms.Core
             return name.Substring(0, TakeLength(name, name.Length, budget, inUtf8Bytes)).TrimEnd();
         }
 
+        public static string CutToUtf8(string text, int maxBytes)
+        {
+            if (string.IsNullOrEmpty(text) || maxBytes <= 0)
+            {
+                return string.Empty;
+            }
+
+            return text.Substring(0, TakeLength(text, text.Length, maxBytes, true));
+        }
+
         /// <summary>The cleaned <paramref name="name"/>; never null. Returns the same instance when nothing changes.</summary>
         public static string Sanitize(string name)
         {

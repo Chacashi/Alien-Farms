@@ -1051,6 +1051,66 @@ MonoBehaviour:
     m_Key: online.browse.capacity
     m_Metadata:
       m_Items: []
+  - m_Id: 10673789394997248
+    m_Key: chat.header
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717504
+    m_Key: chat.input.placeholder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717505
+    m_Key: chat.send
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717506
+    m_Key: chat.phrase.ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717507
+    m_Key: chat.phrase.wait
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717508
+    m_Key: chat.phrase.gg
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717509
+    m_Key: chat.phrase.hello
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717510
+    m_Key: chat.system.joined
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717511
+    m_Key: chat.system.left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717512
+    m_Key: chat.system.ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717513
+    m_Key: chat.system.map_changed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717514
+    m_Key: chat.system.mode_changed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717515
+    m_Key: chat.system.kicked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717516
+    m_Key: chat.error.too_fast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10673789453717517
+    m_Key: chat.error.unavailable
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
