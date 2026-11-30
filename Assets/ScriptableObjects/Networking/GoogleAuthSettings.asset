@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 54dc9a5b08bf40738a41c78d2d5b115b, type: 3}
   m_Name: GoogleAuthSettings
   m_EditorClassIdentifier: AlienFarms.Runtime::AlienFarms.Data.GoogleAuthSettings
-  _clientId: 
+  _clientId: 181668704296-tl90n8lft1a7rcmg32udjhnf8glu19fr.apps.googleusercontent.com
   _clientSecret: {fileID: 11400000, guid: 574d8bd8274a4c7985f8c5ab11e00cec, type: 2}
   _scopes: openid email profile
   _authorizationEndpoint: https://accounts.google.com/o/oauth2/v2/auth
