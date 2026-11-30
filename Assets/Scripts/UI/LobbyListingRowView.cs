@@ -17,7 +17,7 @@ namespace AlienFarms.UI
         [SerializeField, Tooltip("Label for the localized map name.")] private TMP_Text _map;
         [SerializeField, Tooltip("Label for the localized mode name.")] private TMP_Text _mode;
         [SerializeField, Tooltip("Label for occupied and total seats.")] private TMP_Text _capacity;
-        [SerializeField, Tooltip("Status indicator shown when the room has a join restriction.")] private TMP_Text _status;
+        [SerializeField, Tooltip("Status indicator shown when the room has a join restriction.")] private GameObject _status;
 
         private string _sessionId;
         private OnlineTextBinding _mapText;
@@ -78,7 +78,7 @@ namespace AlienFarms.UI
             _mapText.SetKey(mapKey);
             _modeText.SetKey(modeKey);
             RenderCapacity();
-            _status.gameObject.SetActive(LobbyBrowserRules.RowStatusKey(listing) != null);
+            _status.SetActive(LobbyBrowserRules.RowStatusKey(listing) != null);
             _button.interactable = listing.IsJoinable;
         }
 

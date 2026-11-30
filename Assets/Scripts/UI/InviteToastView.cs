@@ -31,6 +31,8 @@ namespace AlienFarms.UI
         private GameObject _previousRoot;
         private int _shownSeconds = -1;
 
+        private bool _subscribed;
+
         private bool HasReferences => _friends != null && _controller != null && _content != null &&
             _message != null && _countdown != null && _accept != null && _decline != null;
 
@@ -57,6 +59,7 @@ namespace AlienFarms.UI
 
             _message.richText = false;
             _friends.Changed += Refresh;
+            _subscribed = true;
             _accept.onClick.AddListener(_controller.AcceptInvite);
             _decline.onClick.AddListener(_controller.DeclineInvite);
             Refresh();
@@ -64,12 +67,22 @@ namespace AlienFarms.UI
 
         private void OnDisable()
         {
-            if (!HasReferences || _content == gameObject)
+            if (!_subscribed)
             {
                 return;
             }
 
-            _friends.Changed -= Refresh;
+            _subscribed = false;
+            if (_friends != null)
+            {
+                _friends.Changed -= Refresh;
+            }
+
+            if (!HasReferences)
+            {
+                return;
+            }
+
             _accept.onClick.RemoveListener(_controller.AcceptInvite);
             _decline.onClick.RemoveListener(_controller.DeclineInvite);
             Hide();
