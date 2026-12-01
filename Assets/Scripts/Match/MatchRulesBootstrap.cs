@@ -17,6 +17,7 @@ namespace AlienFarms.Match
         [SerializeField, Tooltip("Receives the selected mode's match settings.")] private MatchManager _match;
         [SerializeField, Tooltip("Receives the selected map's obstacle layout.")] private ObstacleField _obstacles;
         [SerializeField, Tooltip("Enables scheduled bomb spawns according to the selected mode.")] private BombSpawner _bombs;
+        [SerializeField, Tooltip("Optional switcher for the selected map's decoration roots.")] private MapDressingSwitcher _dressing;
 
         private (int Map, int Mode)? _appliedRules;
 
@@ -73,6 +74,10 @@ namespace AlienFarms.Match
             {
                 _bombs.SetSpawningEnabled(mode.BombsEnabled);
                 _appliedRules = (mapIndex, modeIndex);
+                if (_dressing != null)
+                {
+                    _dressing.Apply(map);
+                }
             }
             else
             {

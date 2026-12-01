@@ -108,7 +108,7 @@ namespace AlienFarms.Editor
             new LocalizationSeedEntry(Ui, LocalizationKeys.ChatErrorUnavailable, "El chat no está disponible ahora", "Chat is not available right now"),
             new LocalizationSeedEntry(Ui, LocalizationKeys.OnlineBadgeReady, "LISTO", "READY"),
             new LocalizationSeedEntry(Ui, LocalizationKeys.MapFarmName, "Granja", "Farm"),
-            new LocalizationSeedEntry(Ui, LocalizationKeys.MapJunkyardName, "Chatarrería", "Junkyard"),
+            new LocalizationSeedEntry(Ui, LocalizationKeys.MapJunkyardName, "Campo de trigo", "Wheat Field"),
             new LocalizationSeedEntry(Ui, LocalizationKeys.ModeClassicName, "Clásico (5:00)", "Classic (5:00)"),
             new LocalizationSeedEntry(Ui, LocalizationKeys.ModeBlitzName, "Relámpago (2:00)", "Blitz (2:00)"),
             new LocalizationSeedEntry(Ui, LocalizationKeys.ModeCalmName, "Pacífico", "Calm"),
