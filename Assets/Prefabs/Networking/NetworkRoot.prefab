@@ -796,6 +796,8 @@ MonoBehaviour:
   _library: {fileID: 11400000, guid: 1efc9702f56f2ec46936e2aa11446bf6, type: 2}
   _session: {fileID: 11400000, guid: e886cd36434b8b84582b8c99c48ae0c1, type: 2}
   _lobby: {fileID: 11400000, guid: 67f61a2f450de3341a7ce9c7faea7e09, type: 2}
+  _browser: {fileID: 11400000, guid: c7dbc49206a5f7a429ecf7f5602a9f8d, type: 2}
+  _chat: {fileID: 11400000, guid: d309e752049201540984d42e8a7d7d9f, type: 2}
   _playRemotePicks: 1
   _voices:
   - {fileID: 5773127046237717733}

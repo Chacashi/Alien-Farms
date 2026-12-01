@@ -67,5 +67,62 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 48d1f4eb6d789da449109b931195d32e, type: 3}
     _volume: 0.8
     _pitchRange: {x: 1, y: 1}
+  _readyOn:
+    _clips:
+    - {fileID: 8300000, guid: 06e0a00a2f203194ca2533c9204639ae, type: 3}
+    _volume: 0.8
+    _pitchRange: {x: 1, y: 1}
+  _readyOff:
+    _clips:
+    - {fileID: 8300000, guid: 47428c4fc9d4a9944a880d99a7f05b21, type: 3}
+    _volume: 0.8
+    _pitchRange: {x: 1, y: 1}
+  _kicked:
+    _clips:
+    - {fileID: 8300000, guid: 8e3e3cd2d95380f41842ab068459adbd, type: 3}
+    _volume: 0.8
+    _pitchRange: {x: 1, y: 1}
+  _roomConfigChanged:
+    _clips:
+    - {fileID: 8300000, guid: cec0185b69b105a42af1e6797325d277, type: 3}
+    _volume: 0.8
+    _pitchRange: {x: 1, y: 1}
+  _matchStarting:
+    _clips:
+    - {fileID: 8300000, guid: 7723d216f01ffae49a3cec2c0d4c47b2, type: 3}
+    _volume: 0.8
+    _pitchRange: {x: 1, y: 1}
+  _browserRefresh:
+    _clips:
+    - {fileID: 8300000, guid: 1f666e77abc40c240807f550d6a78141, type: 3}
+    _volume: 0.8
+    _pitchRange: {x: 1, y: 1}
+  _browserJoin:
+    _clips:
+    - {fileID: 8300000, guid: b83717c4da1162648bf4fa19b179a93c, type: 3}
+    _volume: 0.8
+    _pitchRange: {x: 1, y: 1}
+  _chatMessage:
+    _clips:
+    - {fileID: 8300000, guid: 82f91292a2d892d42aa7920765033944, type: 3}
+    _volume: 0.8
+    _pitchRange: {x: 1, y: 1}
+  _chatNotice:
+    _clips:
+    - {fileID: 8300000, guid: 7dc6aa747f77ffd44a95f9d880b51ead, type: 3}
+    _volume: 0.8
+    _pitchRange: {x: 1, y: 1}
+  _chatError:
+    _clips:
+    - {fileID: 8300000, guid: b2f90ef6e59d1704cbeafb3f69aa9c0c, type: 3}
+    _volume: 0.8
+    _pitchRange: {x: 1, y: 1}
+  _chatSent:
+    _clips:
+    - {fileID: 8300000, guid: e63bc6ff76edd124f852af5f7f2a7c28, type: 3}
+    _volume: 0.8
+    _pitchRange: {x: 1, y: 1}
   _resumeAfterReconnectDelay: 0.6
   _arrivalCueDelay: 0.3
+  _chatNoticeSuppressWindow: 0.5
+  _chatArmDelay: 1
