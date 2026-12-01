@@ -34,9 +34,11 @@ namespace AlienFarms.Menu
             _view.BackRequested += Back;
             _view.RetryRequested += Retry;
             _view.Avatars.Chosen += ChooseAvatar;
-            _view.Day.Stepped += StepDay;
-            _view.Month.Stepped += StepMonth;
-            _view.Year.Stepped += StepYear;
+            if (_view.Birthday != null)
+            {
+                _view.Birthday.Picked += SetBirthday;
+            }
+
             _view.NoBirthday.onValueChanged.AddListener(SetNoBirthday);
         }
 
@@ -47,15 +49,19 @@ namespace AlienFarms.Menu
             _view.BackRequested -= Back;
             _view.RetryRequested -= Retry;
             _view.Avatars.Chosen -= ChooseAvatar;
-            _view.Day.Stepped -= StepDay;
-            _view.Month.Stepped -= StepMonth;
-            _view.Year.Stepped -= StepYear;
+            if (_view.Birthday != null)
+            {
+                _view.Birthday.Picked -= SetBirthday;
+                _view.Birthday.SetOwnerEventSystem(null);
+            }
+
             _view.NoBirthday.onValueChanged.RemoveListener(SetNoBirthday);
             Clear();
         }
 
         public void Clear()
         {
+            _view.Birthday?.Close();
             _mode = ProfileScreenMode.None;
             _ownerId = null;
             _draft = null;
@@ -99,7 +105,7 @@ namespace AlienFarms.Menu
             if (_draft == null && loadState == ProfileLoadState.Loaded)
             {
                 _draft = new ProfileDraft(_profile.Profile, _profile.SuggestedNickname, _catalog.DefaultId);
-                _view.SetFields(_draft.ToData(DateTime.Today, _settings.Limits.MinBirthYear), _settings.Limits);
+                _view.SetFields(_draft.ToData(), _settings.Limits);
             }
 
             bool saving = ownerId != null && _profile.SaveState == ProfileSaveState.Saving;
@@ -152,7 +158,7 @@ namespace AlienFarms.Menu
 
             DateTime today = DateTime.Today;
             ProfileLimits limits = _settings.Limits;
-            PlayerProfileData data = _draft.ToData(today, limits.MinBirthYear);
+            PlayerProfileData data = _draft.ToData();
             _validationError = PlayerProfileRules.Validate(data, limits, today, _catalog.Contains);
             if (_validationError == null)
             {
@@ -208,29 +214,11 @@ namespace AlienFarms.Menu
             }
         }
 
-        private void StepDay(int step)
+        private void SetBirthday(ProfileBirthday date)
         {
-            if (CanEdit && _draft.HasBirthday)
+            if (CanEdit)
             {
-                _draft.StepDay(step, DateTime.Today, _settings.Limits.MinBirthYear);
-                RenderBirthday();
-            }
-        }
-
-        private void StepMonth(int step)
-        {
-            if (CanEdit && _draft.HasBirthday)
-            {
-                _draft.StepMonth(step, DateTime.Today, _settings.Limits.MinBirthYear);
-                RenderBirthday();
-            }
-        }
-
-        private void StepYear(int step)
-        {
-            if (CanEdit && _draft.HasBirthday)
-            {
-                _draft.StepYear(step, DateTime.Today, _settings.Limits.MinBirthYear);
+                _draft.SetBirthday(date);
                 RenderBirthday();
             }
         }
@@ -243,8 +231,9 @@ namespace AlienFarms.Menu
 
         private void RenderBirthday()
         {
-            ProfileBirthday date = _draft?.GetBirthday(DateTime.Today, _settings.Limits.MinBirthYear) ?? ProfileBirthday.None;
-            _view.RenderBirthday(date, _draft?.HasBirthday == true, CanEdit);
+            _view.Birthday?.SetOwnerEventSystem(_online.ProfileEventSystem);
+            _view.RenderBirthday(_draft?.Birthday ?? ProfileBirthday.None, _draft?.HasBirthday == true,
+                CanEdit, DateTime.Today, _settings.Limits.MinBirthYear);
         }
 
         private void OnValidate()

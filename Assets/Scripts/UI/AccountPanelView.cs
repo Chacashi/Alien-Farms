@@ -13,6 +13,7 @@ namespace AlienFarms.UI
         [SerializeField] private TMP_Text _status;
         [SerializeField] private Button _button;
         [SerializeField] private TMP_Text _buttonLabel;
+        [SerializeField, Tooltip("Optional icon visible only in Google sign-in mode.")] private GameObject _googleIcon;
         [SerializeField] private TMP_Text _message;
         [SerializeField] private Selectable _below;
         [SerializeField] private Color _errorColor = new Color(1f, 0.45f, 0.45f);
@@ -40,6 +41,7 @@ namespace AlienFarms.UI
         private void Awake()
         {
             _infoColor = _message != null ? _message.color : Color.white;
+            RefreshGoogleIcon();
             _statusBinding = new LocalizedStringBinding(_statusEntry, RefreshStatus);
             _labelBinding = new LocalizedStringBinding(_labelEntry, RefreshLabel);
             _messageBinding = new LocalizedStringBinding(_messageEntry, () => Write(_message, _messageBinding));
@@ -64,6 +66,7 @@ namespace AlienFarms.UI
         {
             _mode = mode;
             bool visible = mode != AccountButtonMode.Hidden;
+            RefreshGoogleIcon();
             if (_button != null)
             {
                 _button.interactable = interactable;
@@ -98,6 +101,14 @@ namespace AlienFarms.UI
         {
             _provider = provider;
             UpdateStatusEntry();
+        }
+
+        private void RefreshGoogleIcon()
+        {
+            if (_googleIcon != null)
+            {
+                _googleIcon.SetActive(_mode == AccountButtonMode.SignInGoogle);
+            }
         }
 
         public void SetMessage(string key, bool isError)

@@ -90,6 +90,7 @@ namespace AlienFarms.Menu
             _requestedProfile, NeedsFirstRun, ProfileLoad);
 
         public bool IsProfileCurrent => _isActive && CurrentScreen == OnlineScreen.Profile;
+        internal UnityEngine.EventSystems.EventSystem ProfileEventSystem => _owner != null ? _owner.MenuEventSystem : null;
 
         public void RefreshProfile() => MarkDirty();
 

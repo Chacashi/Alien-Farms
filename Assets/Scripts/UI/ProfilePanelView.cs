@@ -20,9 +20,7 @@ namespace AlienFarms.UI
         [SerializeField, Tooltip("Group hidden during first run.")] private GameObject _detailsRoot;
         [SerializeField, Tooltip("Editable profile description.")] private TMP_InputField _description;
         [SerializeField, Tooltip("Editable profile status.")] private TMP_InputField _status;
-        [SerializeField, Tooltip("Birthday day selector.")] private StepperSelector _day;
-        [SerializeField, Tooltip("Birthday month selector.")] private StepperSelector _month;
-        [SerializeField, Tooltip("Birthday year selector.")] private StepperSelector _year;
+        [SerializeField, Tooltip("Birthday field and calendar popup.")] private BirthdayPickerView _birthday;
         [SerializeField, Tooltip("Toggle to omit the birthday.")] private Toggle _noBirthday;
         [Header("Actions")]
         [SerializeField, Tooltip("Confirms first run or saves profile edits.")] private Button _save;
@@ -55,17 +53,15 @@ namespace AlienFarms.UI
         public event Action BackRequested;
         public event Action RetryRequested;
         public AvatarGridView Avatars => _avatars;
-        public StepperSelector Day => _day;
-        public StepperSelector Month => _month;
-        public StepperSelector Year => _year;
+        public BirthdayPickerView Birthday => _birthday;
         public Toggle NoBirthday => _noBirthday;
         public string Nickname => _nickname.text;
         public string Description => _description.text;
         public string Status => _status.text;
 
-        public GameObject FirstSelected => _nickname.interactable ? _nickname.gameObject
+        public GameObject FirstSelected => _birthday?.PopupSelection ?? (_nickname.interactable ? _nickname.gameObject
             : _retry.gameObject.activeInHierarchy ? _retry.gameObject
-            : _back.interactable && _back.gameObject.activeInHierarchy ? _back.gameObject : null;
+            : _back.interactable && _back.gameObject.activeInHierarchy ? _back.gameObject : null);
 
         private void Awake()
         {
@@ -198,19 +194,20 @@ namespace AlienFarms.UI
             _skip.navigation = skip;
         }
 
-        public void RenderBirthday(ProfileBirthday date, bool hasBirthday, bool editable)
+        public void RenderBirthday(ProfileBirthday date, bool hasBirthday, bool editable, DateTime today, int minYear)
         {
             _noBirthday.SetIsOnWithoutNotify(!hasBirthday);
             _noBirthday.interactable = editable;
-            bool showDate = hasBirthday && date.IsSet;
-            bool canStep = editable && showDate;
-            _day.Render(showDate ? date.Day : null, canStep);
-            _month.Render(showDate ? date.Month : null, canStep);
-            _year.Render(showDate ? date.Year : null, canStep);
+            _birthday?.Render(date, hasBirthday, editable, today, minYear);
         }
 
         public bool ConsumeTextCancel()
         {
+            if (_birthday?.ConsumeCancel() == true)
+            {
+                return true;
+            }
+
             TMP_InputField field = _nickname.isFocused ? _nickname
                 : _description.isFocused ? _description
                 : _status.isFocused ? _status : null;
@@ -254,8 +251,8 @@ namespace AlienFarms.UI
         private void OnValidate()
         {
             if (_title == null || _firstRunSubtitle == null || _nickname == null || _avatars == null
-                || _detailsRoot == null || _description == null || _status == null || _day == null || _month == null
-                || _year == null || _noBirthday == null || _save == null || _saveLabel == null || _skip == null
+                || _detailsRoot == null || _description == null || _status == null || _birthday == null
+                || _noBirthday == null || _save == null || _saveLabel == null || _skip == null
                 || _back == null || _retry == null || _message == null || _loading == null)
             {
                 Debug.LogWarning($"[{nameof(ProfilePanelView)}] Assign all profile panel controls and roots.", this);

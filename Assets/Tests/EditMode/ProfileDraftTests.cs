@@ -15,9 +15,9 @@ namespace AlienFarms.Tests
         {
             var draft = new ProfileDraft(default, "Alien1234", "alien");
 
-            Assert.That(draft.ToData(Today, MinYear),
+            Assert.That(draft.ToData(),
                 Is.EqualTo(new PlayerProfileData("Alien1234", null, null, "alien", ProfileBirthday.None)));
-            Assert.That(draft.GetBirthday(Today, MinYear).ToIso(), Is.EqualTo("2026-11-28"));
+            Assert.That(draft.Birthday.IsSet, Is.False);
         }
 
         [Test]
@@ -27,41 +27,38 @@ namespace AlienFarms.Tests
             var original = new PlayerProfileData("Zorg", "Description", "Status", "cow", birthday);
             var draft = new ProfileDraft(original, "Alien1234", "alien");
 
-            Assert.That(draft.ToData(Today, MinYear), Is.EqualTo(original));
+            Assert.That(draft.ToData(), Is.EqualTo(original));
             draft.Nickname = "New Zorg";
             draft.Description = "New description";
             draft.Status = "New status";
             draft.AvatarId = "sheep";
-            draft.StepYear(1, Today, MinYear);
+            Assert.That(ProfileBirthday.TryCreate(2001, 2, 28, Today, MinYear, out ProfileBirthday picked), Is.True);
+            draft.SetBirthday(picked);
 
-            Assert.That(draft.ToData(Today, MinYear), Is.EqualTo(
-                new PlayerProfileData("New Zorg", "New description", "New status", "sheep", draft.GetBirthday(Today, MinYear))));
-            Assert.That(draft.ToData(Today, MinYear).Birthday.ToIso(), Is.EqualTo("2001-02-28"));
+            Assert.That(draft.ToData(), Is.EqualTo(
+                new PlayerProfileData("New Zorg", "New description", "New status", "sheep", picked)));
             Assert.That(original.Birthday.ToIso(), Is.EqualTo("2000-02-29"));
         }
 
         [Test]
         public void NoBirthday_ExcludesDateFromSaveAndRestoresItWhenReenabled()
         {
-            var draft = new ProfileDraft(default, "Zorg", "alien") { HasBirthday = true };
-            draft.StepMonth(-1, Today, MinYear);
-            draft.StepDay(-1, Today, MinYear);
+            var draft = new ProfileDraft(default, "Zorg", "alien");
+            Assert.That(ProfileBirthday.TryCreate(2026, 10, 27, Today, MinYear, out ProfileBirthday picked), Is.True);
+            draft.SetBirthday(picked);
+            Assert.That(draft.HasBirthday, Is.True);
             draft.HasBirthday = false;
 
-            Assert.That(draft.ToData(Today, MinYear).Birthday.IsSet, Is.False);
+            Assert.That(draft.ToData().Birthday.IsSet, Is.False);
             draft.HasBirthday = true;
-            Assert.That(draft.ToData(Today, MinYear).Birthday.ToIso(), Is.EqualTo("2026-10-27"));
+            Assert.That(draft.ToData().Birthday, Is.EqualTo(picked));
         }
 
         [Test]
-        public void SteppingAnUnsetDate_DoesNotGoPastToday()
+        public void EnablingAnUnsetDate_LeavesBirthdayEmptyUntilPicked()
         {
             var draft = new ProfileDraft(default, "Zorg", "alien") { HasBirthday = true };
-            draft.StepDay(1, Today, MinYear);
-            draft.StepMonth(1, Today, MinYear);
-            draft.StepYear(1, Today, MinYear);
-
-            Assert.That(draft.ToData(Today, MinYear).Birthday.ToIso(), Is.EqualTo("2026-11-01"));
+            Assert.That(draft.ToData().Birthday.IsSet, Is.False);
         }
     }
 }
