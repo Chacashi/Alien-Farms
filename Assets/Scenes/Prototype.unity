@@ -9187,6 +9187,10 @@ PrefabInstance:
       value: 30
       objectReference: {fileID: 0}
     - target: {fileID: 4930141999787363189, guid: 0de1636f91c1cc844b0390a980e48895, type: 3}
+      propertyPath: m_fontSizeMin
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 4930141999787363189, guid: 0de1636f91c1cc844b0390a980e48895, type: 3}
       propertyPath: m_fontColor32.rgba
       value: 4291883519
       objectReference: {fileID: 0}
@@ -9317,6 +9321,22 @@ PrefabInstance:
     - target: {fileID: 7884822448908964932, guid: 0de1636f91c1cc844b0390a980e48895, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8847657901517857973, guid: 0de1636f91c1cc844b0390a980e48895, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0.9
+      objectReference: {fileID: 0}
+    - target: {fileID: 8847657901517857973, guid: 0de1636f91c1cc844b0390a980e48895, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0.72977537
+      objectReference: {fileID: 0}
+    - target: {fileID: 8847657901517857973, guid: 0de1636f91c1cc844b0390a980e48895, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0.099999994
+      objectReference: {fileID: 0}
+    - target: {fileID: 8847657901517857973, guid: 0de1636f91c1cc844b0390a980e48895, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0.2702246
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
