@@ -43,11 +43,59 @@ namespace AlienFarms.Tests
         }
 
         [Test]
-        public void Diff_OpenToStarting_IsSilent()
+        public void Diff_OpenToStarting_OnlyEmitsMatchStarting()
         {
             var output = new UiSfxCue[4];
             Assert.That(OnlineLobbyCueRules.Diff(Room(NoPick, NoPick),
-                Room(0, 1, OnlineLobbyPhase.Starting), true, output), Is.Zero);
+                Room(0, 1, OnlineLobbyPhase.Starting), true, output), Is.EqualTo(1));
+            Assert.That(output[0], Is.EqualTo(UiSfxCue.MatchStarting));
+        }
+
+        [TestCase(true, true, UiSfxCue.ReadyOn)]
+        [TestCase(true, false, UiSfxCue.ReadyOff)]
+        [TestCase(false, true, UiSfxCue.ReadyOn)]
+        [TestCase(false, false, UiSfxCue.ReadyOff)]
+        public void Diff_ReadyChanges_EmitCueForEitherSeat(bool local, bool ready, UiSfxCue expected)
+        {
+            OnlineLobbySnapshot previous = Room(0, 1, localReady: local && !ready, remoteReady: !local && !ready);
+            OnlineLobbySnapshot current = Room(0, 1, localReady: local && ready, remoteReady: !local && ready);
+            var output = new UiSfxCue[1];
+
+            Assert.That(OnlineLobbyCueRules.Diff(previous, current, false, output), Is.EqualTo(1));
+            Assert.That(output[0], Is.EqualTo(expected));
+        }
+
+        [TestCase(1, 0)]
+        [TestCase(0, 1)]
+        [TestCase(1, 1)]
+        public void Diff_ConfigChange_EmitsOneCueAndSuppressesReadyOff(int map, int mode)
+        {
+            OnlineLobbySnapshot previous = Room(0, 1, remoteReady: true, config: new OnlineLobbyConfig(0, 0, 1));
+            OnlineLobbySnapshot current = Room(0, 1, config: new OnlineLobbyConfig(map, mode, 2));
+            var output = new UiSfxCue[4];
+
+            Assert.That(OnlineLobbyCueRules.Diff(previous, current, true, output), Is.EqualTo(1));
+            Assert.That(output[0], Is.EqualTo(UiSfxCue.RoomConfigChanged));
+        }
+
+        [Test]
+        public void Diff_InitialConfig_IsSilent()
+        {
+            OnlineLobbySnapshot current = Room(0, 1, config: new OnlineLobbyConfig(1, 1, 1));
+            var output = new UiSfxCue[4];
+
+            Assert.That(OnlineLobbyCueRules.Diff(Room(0, 1), current, true, output), Is.Zero);
+        }
+
+        [Test]
+        public void Diff_PickAndReadyChanges_RespectOutputLength()
+        {
+            OnlineLobbySnapshot previous = Room(NoPick, 1);
+            OnlineLobbySnapshot current = Room(0, 1, localReady: true);
+            var output = new UiSfxCue[1];
+
+            Assert.That(OnlineLobbyCueRules.Diff(previous, current, true, output), Is.EqualTo(1));
+            Assert.That(output[0], Is.EqualTo(UiSfxCue.CharacterConfirm));
         }
 
         [Test]
@@ -87,11 +135,12 @@ namespace AlienFarms.Tests
             Assert.That(OnlineLobbyCueRules.Diff(fullRoom, default, true, output), Is.Zero);
         }
 
-        private static OnlineLobbySnapshot Room(int localPick, int remotePick, OnlineLobbyPhase phase = OnlineLobbyPhase.Open)
+        private static OnlineLobbySnapshot Room(int localPick, int remotePick, OnlineLobbyPhase phase = OnlineLobbyPhase.Open,
+            bool localReady = false, bool remoteReady = false, OnlineLobbyConfig config = default)
         {
             return new OnlineLobbySnapshot(phase, 2,
-                new OnlineLobbySeat(PlayerId.Player1, localPick, "Local", true, true),
-                new OnlineLobbySeat(PlayerId.Player2, remotePick, "Remote", false, false));
+                new OnlineLobbySeat(PlayerId.Player1, localPick, "Local", true, true, localReady),
+                new OnlineLobbySeat(PlayerId.Player2, remotePick, "Remote", false, false, remoteReady), config);
         }
     }
 }

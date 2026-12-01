@@ -6,7 +6,7 @@ namespace AlienFarms.Audio
     public static class OnlineSessionCueRules
     {
         public static UiSfxCue OnStatusChanged(OnlineSessionStatus prev, OnlineSessionStatus curr,
-            bool hasError, bool joiningIsRejoin, bool roomWasOpen)
+            bool hasError, bool joiningIsRejoin, bool roomWasOpen, bool wasKicked = false, bool fromBrowser = false)
         {
             if (prev == OnlineSessionStatus.Ready && curr == OnlineSessionStatus.Creating)
             {
@@ -15,7 +15,7 @@ namespace AlienFarms.Audio
 
             if (prev == OnlineSessionStatus.Ready && curr == OnlineSessionStatus.Joining && !joiningIsRejoin)
             {
-                return UiSfxCue.JoinRoom;
+                return fromBrowser ? UiSfxCue.BrowserJoin : UiSfxCue.JoinRoom;
             }
 
             if (curr == OnlineSessionStatus.InSession
@@ -26,9 +26,10 @@ namespace AlienFarms.Audio
                     : UiSfxCue.ConnectionSucceeded;
             }
 
-            if (prev == OnlineSessionStatus.InSession && curr == OnlineSessionStatus.Leaving && hasError && roomWasOpen)
+            if (prev == OnlineSessionStatus.InSession && curr == OnlineSessionStatus.Leaving)
             {
-                return UiSfxCue.ConnectionLost;
+                return wasKicked ? UiSfxCue.Kicked
+                    : hasError && roomWasOpen ? UiSfxCue.ConnectionLost : UiSfxCue.None;
             }
 
             return UiSfxCue.None;

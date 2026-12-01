@@ -13,6 +13,17 @@
         MatchSuspended,
         PlayerReconnected,
         MatchResumed,
-        MatchPaused
+        MatchPaused,
+        ReadyOn,
+        ReadyOff,
+        Kicked,
+        RoomConfigChanged,
+        MatchStarting,
+        BrowserRefresh,
+        BrowserJoin,
+        ChatMessage,
+        ChatNotice,
+        ChatError,
+        ChatSent
     }
 }

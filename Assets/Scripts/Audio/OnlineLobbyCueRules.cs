@@ -9,12 +9,30 @@ namespace AlienFarms.Audio
         public static int Diff(in OnlineLobbySnapshot prev, in OnlineLobbySnapshot curr,
             bool includeRemotePicks, Span<UiSfxCue> output)
         {
+            if (output.IsEmpty)
+            {
+                return 0;
+            }
+
+            if (prev.IsInRoom && curr.Phase == OnlineLobbyPhase.Starting && curr.HasLocalSeat)
+            {
+                output[0] = UiSfxCue.MatchStarting;
+                return 1;
+            }
+
             if (!prev.IsInRoom || !curr.IsInRoom)
             {
                 return 0;
             }
 
             int count = 0;
+            bool configChanged = prev.Config.Revision != 0 && curr.Config.Revision != 0
+                && (prev.Config.MapIndex != curr.Config.MapIndex || prev.Config.ModeIndex != curr.Config.ModeIndex);
+            if (configChanged)
+            {
+                output[count++] = UiSfxCue.RoomConfigChanged;
+            }
+
             for (int i = (int)PlayerId.Player1; i <= (int)PlayerId.Player2 && count < output.Length; i++)
             {
                 var id = (PlayerId)i;
@@ -28,10 +46,18 @@ namespace AlienFarms.Audio
                 {
                     output[count++] = UiSfxCue.ConnectionLost;
                 }
-                else if (hadSeat && hasSeat && (newSeat.IsLocal || includeRemotePicks)
-                    && oldSeat.HasCharacter != newSeat.HasCharacter)
+                else if (hadSeat && hasSeat)
                 {
-                    output[count++] = newSeat.HasCharacter ? UiSfxCue.CharacterConfirm : UiSfxCue.CharacterRelease;
+                    if ((newSeat.IsLocal || includeRemotePicks) && oldSeat.HasCharacter != newSeat.HasCharacter)
+                    {
+                        output[count++] = newSeat.HasCharacter ? UiSfxCue.CharacterConfirm : UiSfxCue.CharacterRelease;
+                    }
+
+                    if (count < output.Length && oldSeat.IsReady != newSeat.IsReady
+                        && (newSeat.IsReady || !configChanged))
+                    {
+                        output[count++] = newSeat.IsReady ? UiSfxCue.ReadyOn : UiSfxCue.ReadyOff;
+                    }
                 }
             }
 

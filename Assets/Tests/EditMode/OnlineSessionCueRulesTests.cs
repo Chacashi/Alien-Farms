@@ -46,6 +46,40 @@ namespace AlienFarms.Tests
             Assert.That(cue, Is.EqualTo(expected));
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void OnStatusChanged_Kicked_TakesPriorityRegardlessOfRoomPhase(bool roomWasOpen)
+        {
+            UiSfxCue cue = OnlineSessionCueRules.OnStatusChanged(OnlineSessionStatus.InSession,
+                OnlineSessionStatus.Leaving, hasError: true, joiningIsRejoin: false, roomWasOpen, wasKicked: true);
+
+            Assert.That(cue, Is.EqualTo(UiSfxCue.Kicked));
+        }
+
+        [TestCase(false, UiSfxCue.BrowserJoin)]
+        [TestCase(true, UiSfxCue.None)]
+        public void OnStatusChanged_JoiningFromBrowser_OnlyEmitsBrowserJoinForNewJoin(
+            bool joiningIsRejoin, UiSfxCue expected)
+        {
+            UiSfxCue cue = OnlineSessionCueRules.OnStatusChanged(OnlineSessionStatus.Ready,
+                OnlineSessionStatus.Joining, hasError: false, joiningIsRejoin, roomWasOpen: false, fromBrowser: true);
+
+            Assert.That(cue, Is.EqualTo(expected));
+        }
+
+        [TestCase(ChatLineKind.Joined, false, UiSfxCue.ChatNotice)]
+        [TestCase(ChatLineKind.Ready, true, UiSfxCue.ChatNotice)]
+        [TestCase(ChatLineKind.Text, true, UiSfxCue.ChatSent)]
+        [TestCase(ChatLineKind.Phrase, true, UiSfxCue.ChatSent)]
+        [TestCase(ChatLineKind.Text, false, UiSfxCue.ChatMessage)]
+        [TestCase(ChatLineKind.Phrase, false, UiSfxCue.ChatMessage)]
+        public void ForLine_MapsChatCue(ChatLineKind kind, bool isLocal, UiSfxCue expected)
+        {
+            var line = new ChatLine(1, kind, PlayerId.Player1, 0, "", "", "", 0, isLocal);
+
+            Assert.That(LobbyChatCueRules.ForLine(line), Is.EqualTo(expected));
+        }
+
         [TestCase(OnlineSessionStatus.Ready, OnlineSessionErrorKeys.HostLeft, true)]
         [TestCase(OnlineSessionStatus.Ready, OnlineSessionErrorKeys.ConnectionLost, true)]
         [TestCase(OnlineSessionStatus.InSession, OnlineSessionErrorKeys.HostLeft, false)]
