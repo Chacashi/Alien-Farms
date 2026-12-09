@@ -83,6 +83,7 @@ namespace AlienFarms.Player
             }
 
             victim.ReceiveTackle(direction);
+            GameEvents.RaiseTackleResolved(Id, victim.Id, true);
         }
 
         /// <summary>Drops the carried animal (stolen), knocks this player back along <paramref name="planarDirection"/> and stuns it.</summary>

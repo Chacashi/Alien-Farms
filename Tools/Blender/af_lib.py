@@ -244,6 +244,15 @@ def export_fbx(rig, obj, path):
     for pb in rig.pose.bones:
         pb.rotation_euler = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0)
         pb.location = (0, 0, 0); pb.scale = (1, 1, 1)
+    # Unity takes the model's default pose from the first exported take, so a rest-pose take sorted first
+    # ("0_Bind") keeps the bind pose in the imported prefab. The importer's clip list does not include it.
+    bind = make_action(rig, '0_Bind', 2, {pb.name: [(1, (0, 0, 0), (0, 0, 0)), (2, (0, 0, 0), (0, 0, 0))]
+                                          for pb in rig.pose.bones},
+                       loop=False, world=rig.pose.bones[0].rotation_mode == 'QUATERNION')
+    rig.animation_data.action = None
+    for pb in rig.pose.bones:
+        pb.rotation_euler = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0)
+        pb.location = (0, 0, 0); pb.scale = (1, 1, 1)
     bpy.context.scene.frame_set(1)
     bpy.context.view_layer.update()
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -253,6 +262,7 @@ def export_fbx(rig, obj, path):
                              bake_anim_use_nla_strips=False, bake_anim_force_startend_keying=True,
                              bake_anim_simplify_factor=0.0, path_mode='STRIP', mesh_smooth_type='FACE',
                              use_armature_deform_only=True, primary_bone_axis='Y', secondary_bone_axis='X')
+    bpy.data.actions.remove(bind)
 
 def tri_count(obj):
     return sum(len(p.vertices) - 2 for p in obj.data.polygons)
