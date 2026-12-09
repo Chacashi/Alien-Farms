@@ -38,7 +38,6 @@ namespace AlienFarms.UI
         public const string SelectTakenBy = "select.taken_by";
         public const string LoadingLabel = "loading.label";
         public const string GameplayJoinPrompt = "gameplay.join_prompt";
-        public const string PauseHoldHint = "pause.hold_hint";
         public const string PauseTitle = "pause.title";
         public const string PauseSubtitle = "pause.subtitle";
         public const string PauseResume = "pause.resume";

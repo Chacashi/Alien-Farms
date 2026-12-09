@@ -18,14 +18,8 @@ namespace AlienFarms.Core
         public static event Action<PlayerId> OnPlayerJoined;
         public static event Action<PlayerId> OnPlayerLeft;
 
-        /// <summary>A player held Pause long enough to request the pause menu.</summary>
+        /// <summary>A player pressed Pause to request the pause menu.</summary>
         public static event Action<PlayerId> OnPauseRequested;
-
-        /// <summary>
-        /// Hold-to-pause progress of the given player changed (0..1). Raised only while the value changes
-        /// (holding, or once with 0 on release).
-        /// </summary>
-        public static event Action<PlayerId, float> OnPauseHoldProgress;
 
         /// <summary>The game was paused; payload: the player who owns the pause menu.</summary>
         public static event Action<PlayerId> OnGamePaused;
@@ -146,9 +140,6 @@ namespace AlienFarms.Core
 
         public static void RaisePauseRequested(PlayerId playerId) => OnPauseRequested?.Invoke(playerId);
 
-        public static void RaisePauseHoldProgress(PlayerId playerId, float normalized) =>
-            OnPauseHoldProgress?.Invoke(playerId, normalized);
-
         public static void RaiseGamePaused(PlayerId owner) => OnGamePaused?.Invoke(owner);
 
         public static void RaiseGameResumed(PlayerId owner) => OnGameResumed?.Invoke(owner);
@@ -255,7 +246,6 @@ namespace AlienFarms.Core
             OnPlayerJoined = null;
             OnPlayerLeft = null;
             OnPauseRequested = null;
-            OnPauseHoldProgress = null;
             OnGamePaused = null;
             OnGameResumed = null;
             OnPauseMenuResumed = null;

@@ -79,10 +79,6 @@ MonoBehaviour:
     m_Key: gameplay.join_prompt
     m_Metadata:
       m_Items: []
-  - m_Id: 1602998281
-    m_Key: pause.hold_hint
-    m_Metadata:
-      m_Items: []
   - m_Id: 1602998282
     m_Key: pause.title
     m_Metadata:

@@ -24,7 +24,7 @@ namespace AlienFarms.Input
         [SerializeField] private InputActionReference _look;
         [SerializeField] private InputActionReference _sprint;
         [SerializeField] private InputActionReference _grab;
-        [SerializeField, Tooltip("Pause button; held state is read by PlayerPauseInput (hold-to-pause).")]
+        [SerializeField, Tooltip("Pause button; a press is read by PlayerPauseInput (press to pause).")]
         private InputActionReference _pause;
 
         [SerializeField] private InputActionReference _aim;
@@ -53,7 +53,7 @@ namespace AlienFarms.Input
         public bool IsSprintHeld => _sprintAction != null && _sprintAction.IsPressed();
         public bool IsGrabHeld => _grabAction != null && _grabAction.IsPressed();
         public bool IsAimHeld => _aimAction != null && _aimAction.IsPressed();
-        public bool IsPauseHeld => _pauseAction != null && _pauseAction.IsPressed();
+        public bool WasPausePressedThisFrame => _pauseAction != null && _pauseAction.WasPressedThisFrame();
 
         /// <summary>True when Look is currently driven by a pointer delta (mouse) rather than a stick rate.</summary>
         public bool IsLookPointerDelta => _lookAction != null && _lookAction.activeControl?.device is Pointer;

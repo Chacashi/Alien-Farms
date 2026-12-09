@@ -82,10 +82,6 @@ MonoBehaviour:
     m_Localized: "Presiona cualquier bot\xF3n (mando o teclado) para unirte"
     m_Metadata:
       m_Items: []
-  - m_Id: 1602998281
-    m_Localized: "Mant\xE9n para pausar"
-    m_Metadata:
-      m_Items: []
   - m_Id: 1602998282
     m_Localized: Pausa
     m_Metadata:

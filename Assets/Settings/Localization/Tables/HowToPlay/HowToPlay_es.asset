@@ -39,7 +39,7 @@ MonoBehaviour:
       Rat\xF3n\n<color=#9A3E08>Correr:</color> Shift izq.\n<color=#9A3E08>Agarrar:</color>
       mant\xE9n E (suelta para dejarlo)\n<color=#9A3E08>Apuntar:</color> mant\xE9n
       clic derecho\n<color=#9A3E08>Lanzar:</color> apuntando, suelta E\n<color=#9A3E08>Pausa:</color>
-      mant\xE9n Esc 3 s\n<color=#9A3E08>Men\xFAs:</color> Enter confirmar, Esc volver"
+      presiona Esc\n<color=#9A3E08>Men\xFAs:</color> Enter confirmar, Esc volver"
     m_Metadata:
       m_Items: []
   - m_Id: 361484291
@@ -51,7 +51,7 @@ MonoBehaviour:
       Stick der.\n<color=#9A3E08>Correr:</color> L2 / LT\n<color=#9A3E08>Agarrar:</color>
       mant\xE9n R2 / RT (suelta para dejarlo)\n<color=#9A3E08>Apuntar:</color> mant\xE9n
       Cruz / A o L1 / LB\n<color=#9A3E08>Lanzar:</color> apuntando, suelta R2 / RT\n<color=#9A3E08>Pausa:</color>
-      mant\xE9n Options / Menu 3 s\n<color=#9A3E08>Men\xFAs:</color> Cruz / A confirmar,
+      presiona Options / Menu\n<color=#9A3E08>Men\xFAs:</color> Cruz / A confirmar,
       C\xEDrculo / B volver"
     m_Metadata:
       m_Items: []

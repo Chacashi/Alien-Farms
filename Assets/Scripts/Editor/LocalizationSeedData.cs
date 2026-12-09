@@ -38,7 +38,6 @@ namespace AlienFarms.Editor
             new LocalizationSeedEntry(Ui, LocalizationKeys.GameplayJoinPrompt,
                 "Presiona cualquier botón (mando o teclado) para unirte",
                 "Press any button (gamepad or keyboard) to join"),
-            new LocalizationSeedEntry(Ui, LocalizationKeys.PauseHoldHint, "Mantén para pausar", "Hold to pause"),
             new LocalizationSeedEntry(Ui, LocalizationKeys.PauseTitle, "Pausa", "Paused"),
             new LocalizationSeedEntry(Ui, LocalizationKeys.PauseSubtitle, "{0} pausó", "{0} paused"),
             new LocalizationSeedEntry(Ui, LocalizationKeys.PauseResume, "Continuar", "Resume"),
@@ -308,12 +307,12 @@ namespace AlienFarms.Editor
                 "You can't sprint while carrying. Tackle a rival who's carrying an animal to steal it. Throw the bomb to stun your rival."),
             new LocalizationSeedEntry(HowTo, LocalizationKeys.HowToKeyboardHeader, "Teclado y ratón", "Keyboard & Mouse"),
             new LocalizationSeedEntry(HowTo, LocalizationKeys.HowToKeyboardControls,
-                "<color=#9A3E08>Mover:</color> WASD\n<color=#9A3E08>Cámara:</color> Ratón\n<color=#9A3E08>Correr:</color> Shift izq.\n<color=#9A3E08>Agarrar:</color> mantén E (suelta para dejarlo)\n<color=#9A3E08>Apuntar:</color> mantén clic derecho\n<color=#9A3E08>Lanzar:</color> apuntando, suelta E\n<color=#9A3E08>Pausa:</color> mantén Esc 3 s\n<color=#9A3E08>Menús:</color> Enter confirmar, Esc volver",
-                "<color=#9A3E08>Move:</color> WASD\n<color=#9A3E08>Camera:</color> Mouse\n<color=#9A3E08>Sprint:</color> Left Shift\n<color=#9A3E08>Grab:</color> hold E (release to drop)\n<color=#9A3E08>Aim:</color> hold right click\n<color=#9A3E08>Throw:</color> while aiming, release E\n<color=#9A3E08>Pause:</color> hold Esc 3 s\n<color=#9A3E08>Menus:</color> Enter confirm, Esc back"),
+                "<color=#9A3E08>Mover:</color> WASD\n<color=#9A3E08>Cámara:</color> Ratón\n<color=#9A3E08>Correr:</color> Shift izq.\n<color=#9A3E08>Agarrar:</color> mantén E (suelta para dejarlo)\n<color=#9A3E08>Apuntar:</color> mantén clic derecho\n<color=#9A3E08>Lanzar:</color> apuntando, suelta E\n<color=#9A3E08>Pausa:</color> presiona Esc\n<color=#9A3E08>Menús:</color> Enter confirmar, Esc volver",
+                "<color=#9A3E08>Move:</color> WASD\n<color=#9A3E08>Camera:</color> Mouse\n<color=#9A3E08>Sprint:</color> Left Shift\n<color=#9A3E08>Grab:</color> hold E (release to drop)\n<color=#9A3E08>Aim:</color> hold right click\n<color=#9A3E08>Throw:</color> while aiming, release E\n<color=#9A3E08>Pause:</color> press Esc\n<color=#9A3E08>Menus:</color> Enter confirm, Esc back"),
             new LocalizationSeedEntry(HowTo, LocalizationKeys.HowToGamepadHeader, "Mando (PS / Xbox)", "Gamepad (PS / Xbox)"),
             new LocalizationSeedEntry(HowTo, LocalizationKeys.HowToGamepadControls,
-                "<color=#9A3E08>Mover:</color> Stick izq.\n<color=#9A3E08>Cámara:</color> Stick der.\n<color=#9A3E08>Correr:</color> L2 / LT\n<color=#9A3E08>Agarrar:</color> mantén R2 / RT (suelta para dejarlo)\n<color=#9A3E08>Apuntar:</color> mantén Cruz / A o L1 / LB\n<color=#9A3E08>Lanzar:</color> apuntando, suelta R2 / RT\n<color=#9A3E08>Pausa:</color> mantén Options / Menu 3 s\n<color=#9A3E08>Menús:</color> Cruz / A confirmar, Círculo / B volver",
-                "<color=#9A3E08>Move:</color> Left stick\n<color=#9A3E08>Camera:</color> Right stick\n<color=#9A3E08>Sprint:</color> L2 / LT\n<color=#9A3E08>Grab:</color> hold R2 / RT (release to drop)\n<color=#9A3E08>Aim:</color> hold Cross / A or L1 / LB\n<color=#9A3E08>Throw:</color> while aiming, release R2 / RT\n<color=#9A3E08>Pause:</color> hold Options / Menu 3 s\n<color=#9A3E08>Menus:</color> Cross / A confirm, Circle / B back"),
+                "<color=#9A3E08>Mover:</color> Stick izq.\n<color=#9A3E08>Cámara:</color> Stick der.\n<color=#9A3E08>Correr:</color> L2 / LT\n<color=#9A3E08>Agarrar:</color> mantén R2 / RT (suelta para dejarlo)\n<color=#9A3E08>Apuntar:</color> mantén Cruz / A o L1 / LB\n<color=#9A3E08>Lanzar:</color> apuntando, suelta R2 / RT\n<color=#9A3E08>Pausa:</color> presiona Options / Menu\n<color=#9A3E08>Menús:</color> Cruz / A confirmar, Círculo / B volver",
+                "<color=#9A3E08>Move:</color> Left stick\n<color=#9A3E08>Camera:</color> Right stick\n<color=#9A3E08>Sprint:</color> L2 / LT\n<color=#9A3E08>Grab:</color> hold R2 / RT (release to drop)\n<color=#9A3E08>Aim:</color> hold Cross / A or L1 / LB\n<color=#9A3E08>Throw:</color> while aiming, release R2 / RT\n<color=#9A3E08>Pause:</color> press Options / Menu\n<color=#9A3E08>Menus:</color> Cross / A confirm, Circle / B back"),
         };
     }
 }

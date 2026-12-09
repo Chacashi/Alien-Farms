@@ -82,10 +82,6 @@ MonoBehaviour:
     m_Localized: Press any button (gamepad or keyboard) to join
     m_Metadata:
       m_Items: []
-  - m_Id: 1602998281
-    m_Localized: Hold to pause
-    m_Metadata:
-      m_Items: []
   - m_Id: 1602998282
     m_Localized: Paused
     m_Metadata:

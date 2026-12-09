@@ -1015,7 +1015,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8252f8848fd888548afc3d4f4c5aeb34, type: 3}
   m_Name: 
   m_EditorClassIdentifier: AlienFarms.Runtime::AlienFarms.Input.PlayerPauseInput
-  _settings: {fileID: 11400000, guid: 133380b2138f3a543b114d41614f964b, type: 2}
   _input: {fileID: 770670607405494521}
   _identity: {fileID: 4265062030262414608}
 --- !u!114 &7100747675412686533
